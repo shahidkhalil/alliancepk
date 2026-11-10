@@ -44,6 +44,7 @@ exports.bookAppointmentHttp = require("./realtime").bookAppointmentHttp;
 exports.lookupAppointmentsHttp = require("./realtime").lookupAppointmentsHttp;
 exports.sendAppointmentReminders = require("./reminders").sendAppointmentReminders;
 exports.adminInsights = require("./adminInsights").adminInsights;
+exports.bookingCalendar = require("./bookingCalendar").bookingCalendar;
 
 const { handleBusinessAudit, isBusinessAuditRequest } = require("./businessAudit");
 
