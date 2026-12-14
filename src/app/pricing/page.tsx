@@ -132,6 +132,22 @@ function PricingContent() {
     }
   }, [activeCategory]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Deep link: /pricing#service-id opens that service directly.
+  useEffect(() => {
+    const applyHash = () => {
+      const id = window.location.hash.replace("#", "");
+      const svc = pricingServices.find((s) => s.id === id);
+      if (svc) {
+        setActiveCategory("All");
+        setActiveId(svc.id);
+        setTimeout(() => document.getElementById("service-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+      }
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, [pricingServices]);
+
   const active = pricingServices.find((s) => s.id === activeId) ?? pricingServices[0];
 
   if (!active) {
@@ -151,22 +167,6 @@ function PricingContent() {
   };
 
   const mobileCategories = orderedCategories;
-
-  // Deep link: /pricing#service-id opens that service directly.
-  useEffect(() => {
-    const applyHash = () => {
-      const id = window.location.hash.replace("#", "");
-      const svc = pricingServices.find((s) => s.id === id);
-      if (svc) {
-        setActiveCategory("All");
-        setActiveId(svc.id);
-        setTimeout(() => document.getElementById("service-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
-      }
-    };
-    applyHash();
-    window.addEventListener("hashchange", applyHash);
-    return () => window.removeEventListener("hashchange", applyHash);
-  }, [pricingServices]);
 
   return (
     <>
