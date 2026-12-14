@@ -1,27 +1,15 @@
 "use client";
 import { ArrowRight, Bot, MessageSquare, CalendarCheck } from "lucide-react";
 import { useForm } from "@/context/FormContext";
+import { useMarket } from "@/context/MarketContext";
+import { getMarketContent } from "@/lib/marketContent";
 
-const automationSystems = [
-  {
-    icon: Bot,
-    title: "Maya AI Receptionist",
-    description: "Answers every call — day, night, and weekends.",
-  },
-  {
-    icon: MessageSquare,
-    title: "Patient messaging",
-    description: "Website chat that replies and qualifies instantly.",
-  },
-  {
-    icon: CalendarCheck,
-    title: "Auto booking",
-    description: "Turns inquiries into confirmed appointments.",
-  },
-];
+const systemIcons = [Bot, MessageSquare, CalendarCheck] as const;
 
 export default function Hero() {
   const { openForm } = useForm();
+  const { market, config } = useMarket();
+  const copy = getMarketContent(market).hero;
 
   return (
     <section className="relative pt-20 overflow-hidden bg-white">
@@ -44,38 +32,37 @@ export default function Hero() {
         <div className="max-w-4xl mx-auto text-center">
           <span className="badge-light inline-flex items-center gap-2 mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-[#00B4D8]" aria-hidden />
-            Clinic Automation Experts
+            {copy.badge}
           </span>
 
           <h1 className="text-[2.15rem] sm:text-5xl lg:text-6xl font-extrabold text-[#00283C] tracking-tight leading-[1.12] sm:leading-[1.08] mb-6">
-            Automate Your Clinic.{" "}
-            <span className="gradient-heading">Never Miss a Patient.</span>
+            {copy.h1Before}{" "}
+            <span className="gradient-heading">{copy.h1Highlight}</span>
           </h1>
 
           <p className="text-base sm:text-xl text-gray-600 max-w-3xl mx-auto mb-4 leading-relaxed">
-            Alliance Tech builds AI automation for healthcare clinics — answering calls, handling
-            messages, and booking appointments 24/7 so your team can focus on care.
+            {copy.sub}
           </p>
           <p className="text-sm text-[#0077A8] font-semibold max-w-2xl mx-auto mb-9">
-            Typical answer time is about 5 seconds — the appointment is booked while your front desk is with a patient.{" "}
+            {copy.proof}{" "}
             <a href="/case-study/maya-ai-receptionist" className="underline underline-offset-2 hover:text-[#00283C]">
-              See how Maya books
+              {copy.proofLinkLabel}
             </a>
           </p>
 
           <div className="flex flex-col items-center justify-center gap-3">
             <a
-              href="/pricing#ai-automation"
+              href={market === "pk" ? "/pricing" : "/pricing#ai-automation"}
               data-analytics-label="view_maya_plans"
               data-analytics-location="hero"
               className="btn-dark min-h-[52px] px-8 py-4 text-base w-full sm:w-auto inline-flex items-center justify-center gap-2"
             >
-              See Maya plans
+              {copy.primaryPlanCta}
               <ArrowRight className="w-4 h-4" aria-hidden />
             </a>
             <p className="text-sm text-gray-500">
               <a href="/ai-receptionist" className="font-semibold text-[#0077A8] hover:underline">
-                Try the live demo
+                {copy.demoLabel}
               </a>
               <span aria-hidden> · </span>
               <button
@@ -85,38 +72,36 @@ export default function Hero() {
                 data-analytics-location="hero"
                 className="font-semibold text-[#0077A8] hover:underline"
               >
-                Book a strategy call
+                {config.primaryCta}
               </button>
             </p>
           </div>
         </div>
 
         <div className="mt-12 grid sm:grid-cols-3 gap-3 sm:gap-4">
-          {automationSystems.map(({ icon: Icon, title, description }) => (
-            <div
-              key={title}
-              className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white/90 p-4 text-left shadow-[0_8px_28px_rgba(0,40,60,0.06)]"
-            >
-              <span className="w-10 h-10 rounded-xl bg-[#E8F7FB] flex items-center justify-center flex-shrink-0">
-                <Icon className="w-5 h-5 text-[#0077A8]" strokeWidth={2} aria-hidden />
-              </span>
-              <span>
-                <strong className="block text-sm text-[#00283C] mb-1">{title}</strong>
-                <span className="block text-xs leading-relaxed text-gray-500">{description}</span>
-              </span>
-            </div>
-          ))}
+          {copy.systems.map(({ title, description }, i) => {
+            const Icon = systemIcons[i] ?? Bot;
+            return (
+              <div
+                key={title}
+                className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white/90 p-4 text-left shadow-[0_8px_28px_rgba(0,40,60,0.06)]"
+              >
+                <span className="w-10 h-10 rounded-xl bg-[#E8F7FB] flex items-center justify-center flex-shrink-0">
+                  <Icon className="w-5 h-5 text-[#0077A8]" strokeWidth={2} aria-hidden />
+                </span>
+                <span>
+                  <strong className="block text-sm text-[#00283C] mb-1">{title}</strong>
+                  <span className="block text-xs leading-relaxed text-gray-500">{description}</span>
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
       <div className="relative bg-[#00283C] py-7">
         <div className="max-w-5xl mx-auto px-6 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
-          {[
-            { stat: "100+", label: "Clinics Automated" },
-            { stat: "24/7", label: "AI Front Desk" },
-            { stat: "0", label: "Missed-Call Target" },
-            { stat: "30–60", label: "Days to Results" },
-          ].map((item) => (
+          {copy.stats.map((item) => (
             <div key={item.label}>
               <div className="text-2xl sm:text-3xl font-extrabold text-white mb-1">{item.stat}</div>
               <div className="text-xs text-white/65 font-medium">{item.label}</div>

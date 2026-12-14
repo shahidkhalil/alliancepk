@@ -1,10 +1,12 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useForm } from "@/context/FormContext";
+import { useMarket } from "@/context/MarketContext";
 import { planCtaForPath } from "@/lib/planCta";
 
 export default function FinalCTA() {
   const { openForm } = useForm();
+  const { market, config } = useMarket();
   const pathname = usePathname() || "/";
   const plan = planCtaForPath(pathname);
 
@@ -55,13 +57,14 @@ export default function FinalCTA() {
               data-analytics-location="final_cta"
               className="font-semibold text-[#00B4D8] hover:underline"
             >
-              Book a strategy call
+              {config.primaryCta}
             </button>
           </p>
         </div>
         <p className="mt-4 text-xs text-white/45">
-          ★★★★★ Rated 4.9/5 by 100+ clinics across the United States · Live in 2 weeks · Results
-          guaranteed
+          {market === "pk"
+            ? "★★★★★ Trusted by clinics across Pakistan · WhatsApp-first support · Live in weeks"
+            : "★★★★★ Rated 4.9/5 by 100+ clinics across the United States · Live in 2 weeks · Results guaranteed"}
         </p>
       </div>
     </section>

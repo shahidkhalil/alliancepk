@@ -53,7 +53,8 @@ export function hasMeaningfulData(form: FormFields): boolean {
 export async function saveFormDraft(
   sessionId: string,
   form: FormFields,
-  step: number
+  step: number,
+  market: string = "us"
 ) {
   if (!sessionId || !hasMeaningfulData(form)) return;
   const ref = doc(getDb(), "form_drafts", sessionId);
@@ -68,6 +69,7 @@ export async function saveFormDraft(
       clinicType: form.clinicType.trim().slice(0, 80),
       message: form.message.trim().slice(0, 2000),
       step,
+      market,
       source: "consultation_form",
       completionStatus: "partial",
       updatedAt: serverTimestamp(),
@@ -82,7 +84,8 @@ export async function saveFormDraft(
 export async function submitCompleteLead(
   form: FormFields,
   sessionId: string,
-  source: string = "consultation_form"
+  source: string = "consultation_form",
+  market: string = "us"
 ) {
   await addDoc(collection(getDb(), "leads"), {
     name: form.name.trim().slice(0, 120),
@@ -92,6 +95,7 @@ export async function submitCompleteLead(
     clinicType: form.clinicType.trim().slice(0, 80),
     message: form.message.trim().slice(0, 2000),
     source,
+    market,
     completionStatus: "complete",
     status: "new",
     createdAt: serverTimestamp(),

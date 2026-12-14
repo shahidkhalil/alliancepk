@@ -12,31 +12,32 @@ import {
   Building2,
   Sparkles,
   HeartPulse,
+  type LucideIcon,
 } from "lucide-react";
+import { useMarket } from "@/context/MarketContext";
+import { getMarketContent } from "@/lib/marketContent";
 
 type Tag = {
   label: string;
   href: string;
-  Icon: typeof Phone;
+  Icon: LucideIcon;
 };
 
-const rowOne: Tag[] = [
-  { label: "Maya AI Receptionist", href: "/ai-receptionist", Icon: Phone },
-  { label: "WhatsApp AI", href: "/whatsapp-ai-automation", Icon: MessageCircle },
-  { label: "Clinic Websites", href: "/clinic-website-design", Icon: Globe },
-  { label: "Local SEO", href: "/local-seo-for-clinics", Icon: MapPin },
-  { label: "Google Ads", href: "/digital-marketing-for-clinics", Icon: Megaphone },
-  { label: "Patient App", href: "/clinic-mobile-app", Icon: Smartphone },
-];
-
-const rowTwo: Tag[] = [
-  { label: "EHR Platform", href: "/ehr-platform", Icon: Stethoscope },
-  { label: "SEO for Clinics", href: "/seo-for-clinics", Icon: Search },
-  { label: "Free Website Audit", href: "/free-website-audit", Icon: ClipboardCheck },
-  { label: "Houston Clinics", href: "/dental-clinic-houston", Icon: Building2 },
-  { label: "Dental Growth", href: "/dental-clinic-growth", Icon: Sparkles },
-  { label: "Aesthetic Clinics", href: "/aesthetic-clinic-growth", Icon: HeartPulse },
-];
+const iconByHref: Record<string, LucideIcon> = {
+  "/ai-receptionist": Phone,
+  "/whatsapp-ai-automation": MessageCircle,
+  "/clinic-website-design": Globe,
+  "/local-seo-for-clinics": MapPin,
+  "/digital-marketing-for-clinics": Megaphone,
+  "/clinic-mobile-app": Smartphone,
+  "/ehr-platform": Stethoscope,
+  "/seo-for-clinics": Search,
+  "/free-website-audit": ClipboardCheck,
+  "/dental-clinic-houston": Building2,
+  "/pricing": Building2,
+  "/dental-clinic-growth": Sparkles,
+  "/aesthetic-clinic-growth": HeartPulse,
+};
 
 function TagSet({ items, setKey, inert }: { items: Tag[]; setKey: string; inert?: boolean }) {
   return (
@@ -84,6 +85,14 @@ function MarqueeRow({
 
 /** Dual marquees — larger tags, slower scroll, contained width */
 export default function CapabilityStrip() {
+  const { market } = useMarket();
+  const capability = getMarketContent(market).capability;
+  const toTags = (rows: { label: string; href: string }[]): Tag[] =>
+    rows.map((t) => ({ ...t, Icon: iconByHref[t.href] ?? Sparkles }));
+
+  const rowOne = toTags(capability.rowOne);
+  const rowTwo = toTags(capability.rowTwo);
+
   return (
     <section
       className="capability-strip relative overflow-hidden py-8 sm:py-10"

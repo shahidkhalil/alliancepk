@@ -10,33 +10,23 @@ import {
   Star,
   Mic,
 } from "lucide-react";
+import { useMarket } from "@/context/MarketContext";
+import { getMarketContent } from "@/lib/marketContent";
 
-const capabilities = [
-  { icon: MessageSquare, text: "Answers patient questions instantly, 24/7" },
-  { icon: Calendar, text: "Books appointments automatically" },
-  { icon: Clock, text: "Sends confirmation & reminders" },
-  { icon: Star, text: "Handles FAQs without staff intervention" },
-  { icon: CheckCircle2, text: "Qualifies leads before follow-up" },
-  { icon: Mic, text: "Works via phone, website chat & voice" },
-];
-
-const demoMessages: { from: "patient" | "ai"; text: string; confirmed?: boolean }[] = [
-  { from: "patient", text: "How much is teeth whitening?" },
-  {
-    from: "ai",
-    text: "From $300 — in-clinic laser (60 min) or a 14-day take-home kit. Want a free consult?",
-  },
-  { from: "patient", text: "Yes — Tuesday 3pm works" },
-  {
-    from: "ai",
-    text: "✅ Booked — Tue · 3:00 PM\nFree whitening consult\nReminder sent",
-    confirmed: true,
-  },
-];
+const capabilityIcons = [MessageSquare, Calendar, Clock, Star, CheckCircle2, Mic] as const;
 
 export default function AIReceptionist() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
+  const { market } = useMarket();
+  const copy = getMarketContent(market).aiReceptionist;
+  const capabilities = copy.capabilities.map((text, i) => ({
+    icon: capabilityIcons[i] ?? MessageSquare,
+    text,
+  }));
+  const demoMessages = copy.demoMessages;
+  const pricingHref = market === "pk" ? "/pricing" : "/pricing#ai-automation";
+  const planCta = market === "pk" ? "See PKR packages" : "See Maya plans";
 
   return (
     <section className="relative py-20 lg:py-28 overflow-hidden" ref={ref}>
@@ -60,18 +50,15 @@ export default function AIReceptionist() {
             transition={{ duration: 0.5 }}
           >
             <span className="badge-light mb-5 inline-flex items-center gap-1.5">
-              <Bot className="w-3.5 h-3.5" /> Product · Maya AI Receptionist
+              <Bot className="w-3.5 h-3.5" /> {copy.badge}
             </span>
 
             <h2 className="text-3xl lg:text-4xl font-extrabold text-[#00283C] tracking-tight mt-4 mb-4">
-              Your Clinic&apos;s{" "}
-              <span className="gradient-heading">24/7 Maya AI Receptionist</span>
+              {copy.titleBefore}{" "}
+              <span className="gradient-heading">{copy.titleHighlight}</span>
             </h2>
 
-            <p className="text-gray-500 leading-relaxed mb-8 max-w-md">
-              Never lose another patient to a missed call or unanswered message.
-              Maya AI Receptionist handles everything — automatically, intelligently, around the clock.
-            </p>
+            <p className="text-gray-500 leading-relaxed mb-8 max-w-md">{copy.blurb}</p>
 
             <ul className="grid sm:grid-cols-2 gap-3 mb-9">
               {capabilities.map((cap, i) => {
@@ -95,12 +82,12 @@ export default function AIReceptionist() {
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <a
-                href="/pricing#ai-automation"
+                href={pricingHref}
                 data-analytics-label="view_maya_plans"
                 data-analytics-location="ai_receptionist_section"
                 className="btn-dark px-7 py-3.5 text-sm w-full sm:w-auto text-center shadow-md shadow-[#00283C]/10"
               >
-                See Maya plans
+                {planCta}
               </a>
               <a
                 href="/ai-receptionist"

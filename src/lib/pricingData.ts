@@ -996,6 +996,7 @@ const ACTIVE_IDS = [
 ] as const;
 
 // Order follows ACTIVE_IDS so the flagship (AI Receptionist) leads everywhere.
+/** @deprecated Prefer getPricingServices(market) — kept as US default for static imports. */
 export const pricingServices = (ACTIVE_IDS as readonly string[])
   .map((id) => allServices.find((s) => s.id === id))
   .filter((s): s is ServicePricing => Boolean(s));

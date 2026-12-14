@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PageWrapper from "@/components/PageWrapper";
 import BlogListClient from "@/components/BlogListClient";
+import BlogHero from "@/components/BlogHero";
 import { fetchBlogsForBuild } from "@/lib/fetchBlogsBuild";
 
 export const metadata: Metadata = {
@@ -29,18 +30,7 @@ export default async function BlogPage() {
 
   return (
     <PageWrapper>
-      <section className="pt-28 pb-12 bg-[#00283C]">
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <p className="text-xs font-bold uppercase tracking-widest text-white/50 mb-3">Blog</p>
-          <h1 className="text-3xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">
-            Clinic Growth Across the{" "}
-            <span className="text-[#00B4D8]">United States</span>
-          </h1>
-          <p className="text-white/60 max-w-2xl mx-auto leading-relaxed">
-            Location-focused insights for dental and aesthetic clinics — from Houston to New York, Los Angeles to Chicago.
-          </p>
-        </div>
-      </section>
+      <BlogHero />
 
       <section className="py-14 lg:py-16 bg-[#F8FAFC]">
         <div className="max-w-6xl mx-auto px-6">

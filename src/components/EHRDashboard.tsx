@@ -2,6 +2,8 @@
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
 import { useForm } from "@/context/FormContext";
+import { useMarket } from "@/context/MarketContext";
+import { getMarketContent } from "@/lib/marketContent";
 import React from "react";
 
 const patients = [
@@ -21,6 +23,8 @@ export default function EHRDashboard() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
   const { openForm } = useForm();
+  const { market } = useMarket();
+  const ehrCopy = getMarketContent(market).ehr;
 
   return (
     <section className="py-16 lg:py-20 bg-[#F8FAFC]" ref={ref}>
@@ -91,22 +95,14 @@ export default function EHRDashboard() {
 
           {/* Right — text */}
           <motion.div initial={{ opacity: 0, x: 24 }} animate={inView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.6, delay: 0.1 }}>
-            <span className="badge-light mb-5">EHR PLATFORM</span>
+            <span className="badge-light mb-5">{ehrCopy.badge}</span>
             <h2 className="text-3xl lg:text-4xl font-extrabold text-[#00283C] tracking-tight mt-4 mb-4">
-              Replace Your Paper Register<br />
-              <span className="gradient-heading">Go Fully Digital</span>
+              {ehrCopy.titleLine1}<br />
+              <span className="gradient-heading">{ehrCopy.titleHighlight}</span>
             </h2>
-            <p className="text-gray-500 leading-relaxed mb-6">
-              Built for dental and aesthetic clinics across the United States. Patient records, appointments, prescriptions, and billing — all on one screen, accessible from any device.
-            </p>
+            <p className="text-gray-500 leading-relaxed mb-6">{ehrCopy.blurb}</p>
             <ul className="space-y-3 mb-8">
-              {[
-                "Digital patient records — searchable, secure",
-                "Appointment calendar with SMS reminders",
-                "Digital prescriptions — print or WhatsApp",
-                "Billing & invoice tracking in USD",
-                "Patient mobile app with booking",
-              ].map((item) => (
+              {ehrCopy.bullets.map((item) => (
                 <li key={item} className="flex items-center gap-2.5 text-sm text-gray-600">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#00B4D8] flex-shrink-0" />
                   {item}
@@ -114,7 +110,7 @@ export default function EHRDashboard() {
               ))}
             </ul>
             <button onClick={openForm} className="btn-dark px-7 py-3.5 text-sm">
-              Book a Free EHR Demo
+              {ehrCopy.ctaLabel}
             </button>
           </motion.div>
         </div>

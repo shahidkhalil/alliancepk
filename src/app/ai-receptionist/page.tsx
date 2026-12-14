@@ -7,22 +7,8 @@ import FinalCTA from "@/components/FinalCTA";
 import ParallaxSection from "@/components/ParallaxSection";
 import { FeatureCardGrid, ContentCardList } from "@/components/ui/Card";
 import { useForm } from "@/context/FormContext";
-
-const features = [
-  { icon: "📞", title: "24/7 Call Answering", desc: "No more missed calls for your Houston clinic. The AI picks up every time — nights, weekends, public holidays — in natural English." },
-  { icon: "💬", title: "Live Website Chat", desc: "The same AI receptionist answers chat on your website in real time, so patients get instant replies without ever picking up the phone." },
-  { icon: "🟢", title: "WhatsApp Integration", desc: "Booking confirmations, reminders, and follow-ups land straight in the patient's WhatsApp — the channel Houston patients already check first." },
-  { icon: "🎙️", title: "Live Voice Agent", desc: "Patients can talk to the AI receptionist directly, in real time, and get a natural spoken conversation — not a robotic phone tree." },
-  { icon: "📅", title: "Automated Appointment Booking", desc: "It checks your calendar and books the next available slot automatically, straight into your system. No human needed." },
-  { icon: "🚨", title: "Emergency Triage", desc: "Detects bleeding, severe pain, swelling, and other urgent symptoms — alerts your front desk, holds an emergency slot, and offers an immediate transfer." },
-  { icon: "✅", title: "Instant Confirmations & Reminders", desc: "Every booking is confirmed by WhatsApp and email immediately, with automatic reminders that cut no-shows before they happen." },
-  { icon: "🔁", title: "Missed-Call Follow-Ups", desc: "Calls back missed numbers automatically so no Houston patient who tried to reach you is ever left hanging." },
-  { icon: "🧠", title: "Trained on Your Clinic", desc: "Trained on your services, prices, hours, and FAQs — gives accurate answers without ever putting patients on hold." },
-  { icon: "🎯", title: "Patient Qualification", desc: "Asks the right questions to qualify each caller before booking, so your calendar fills with patients who actually show up." },
-  { icon: "🗣️", title: "Voice Notes Support", desc: "Patients who'd rather speak than type can send a voice note and still get booked — no app download required." },
-  { icon: "📊", title: "Call & Chat Analytics Dashboard", desc: "See every call, chat, duration, outcome, and booking — in a live dashboard updated in real time." },
-  { icon: "🔗", title: "Connects to Your System", desc: "Integrates with your existing clinic software or our EHR platform — no manual data entry, no double-booking." },
-];
+import { useMarket } from "@/context/MarketContext";
+import { getMayaPageContent } from "@/lib/servicePageContent";
 
 const stats = [
   { stat: "0", label: "Missed calls" },
@@ -31,20 +17,12 @@ const stats = [
   { stat: "5s", label: "Answer time" },
 ];
 
-const faqs = [
-  { q: "Does it sound natural?", a: "Yes. The AI speaks natural, fluent English — no accent issues, no hold music." },
-  { q: "What if a patient has a complex query?", a: "It handles common questions automatically and escalates complex cases to your human staff via WhatsApp. For emergencies (bleeding, severe pain, swelling), it runs triage: alerts your front desk, holds an emergency slot, and offers an immediate transfer." },
-  { q: "How long to set up?", a: "Typically 3–5 days. We train it on your clinic, test it, and go live." },
-  { q: "Does it work with my existing number?", a: "Yes. We port your existing clinic number or set up a new dedicated line." },
-  { q: "How many calls can it handle at once?", a: "Unlimited — it answers every call and website chat simultaneously. Unlike a human front desk, it never puts patients on hold or misses a call during peak hours, lunch, or after closing." },
-  { q: "Will it reduce no-shows at my clinic?", a: "Yes. It sends automatic WhatsApp confirmations and reminders before each appointment, which typically cuts no-shows significantly for busy clinics." },
-  { q: "How much does an AI receptionist cost for a Houston clinic?", a: "Pricing depends on your call volume and features. For most busy Houston and Texas clinics it costs a fraction of a full-time receptionist's salary while handling far more calls. Book a free demo and we'll quote based on your clinic." },
-  { q: "Can it book appointments into my calendar?", a: "Yes. It qualifies the patient, checks the service and preferred time, and books the appointment directly — then confirms by email and WhatsApp, with the booking landing in your system instantly." },
-  { q: "Is it only for dental clinics?", a: "No. It works for dental, aesthetic, dermatology, hair transplant, and multi-specialty clinics — any high-volume practice losing patients to missed calls. It's trained on your specific services and prices." },
-];
-
 export default function AIReceptionist() {
   const { openForm } = useForm();
+  const { market, config } = useMarket();
+  const copy = getMayaPageContent(market);
+  const features = copy.features;
+  const faqs = copy.faqs;
 
   return (
     <PageWrapper>
@@ -106,28 +84,24 @@ export default function AIReceptionist() {
         </div>
       </ParallaxSection>
 
-      {/* SEO content — targets high-volume clinics by their pain */}
       <section className="py-16 bg-[#F8FAFC] border-y border-gray-100">
         <div className="max-w-3xl mx-auto px-6">
           <h2 className="text-2xl lg:text-3xl font-extrabold text-[#00283C] text-center mb-6">
-            Built for <span className="gradient-heading">High-Volume Clinics</span>
+            {copy.seoTitleBefore} <span className="gradient-heading">{copy.seoTitleHighlight}</span>
           </h2>
           <div className="space-y-4 text-gray-600 text-sm leading-relaxed">
-            <p>
-              If your clinic takes dozens of calls a day, your front desk is drowning. During peak hours the line is busy, patients hang up, and every unanswered call is a patient who just booked with the clinic down the road instead. Research shows clinics miss <strong>25–40% of incoming calls</strong> at their busiest — and most callers never try again.
-            </p>
-            <p>
-              An <strong>AI receptionist</strong> removes that ceiling. It answers <strong>every call and website chat at once</strong>, 24/7, in English — no hold music, no voicemail, no missed patients after hours or on weekends. While your staff handles the patient in the chair, the AI handles the twenty patients trying to reach you: answering price and timing questions, qualifying them, and <strong>booking appointments straight into your calendar</strong>.
-            </p>
-            <p>
-              For a busy dental, aesthetic, dermatology, or multi-specialty clinic, the math is simple. Recovering even <strong>5 missed bookings a day</strong> — at an average patient value of $500 — is over <strong>$40,000 a month</strong> in appointments you were already paying marketing to generate but losing at the phone. That&apos;s the leak an AI receptionist closes.
-            </p>
-            <p>
-              It also cuts your <strong>no-show rate</strong> with automatic confirmations and reminders, and gives you a record of every conversation — so you finally see how many patients are calling after hours. It works alongside your existing staff and phone number, not instead of them: your team stops firefighting the phone and starts closing high-value treatments.
-            </p>
-            <p>
-              We built this for clinics right here in <strong>Houston, TX</strong> — from practices in Memorial and The Woodlands to Sugar Land, Katy, and Pearland — where patients are searching &ldquo;dentist near me&rdquo; or &ldquo;AI answering service Houston&rdquo; and expect an instant reply. If you&apos;re a dental, aesthetic, or medical practice anywhere in the Houston metro or elsewhere in Texas, our <strong>AI receptionist</strong> is trained on your services and hours from day one, so every Houston-area caller gets a fast, accurate answer — not a busy signal.
-            </p>
+            {copy.seoParagraphs.map((para, i) => (
+              <p key={i}>
+                {para === "VALUE_PLACEHOLDER" ? (
+                  <>
+                    For a busy dental, aesthetic, dermatology, or multi-specialty clinic, the math is simple.{" "}
+                    {copy.valueExample} That&apos;s the leak an AI receptionist closes.
+                  </>
+                ) : (
+                  para
+                )}
+              </p>
+            ))}
           </div>
         </div>
       </section>
@@ -178,7 +152,7 @@ export default function AIReceptionist() {
                 data-analytics-location="maya_page_bottom"
                 className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl border border-[#00283C]/20 text-[#00283C] text-sm font-bold hover:bg-white transition-colors"
               >
-                Book a Strategy Call
+                {config.primaryCta}
               </button>
             </div>
           </div>

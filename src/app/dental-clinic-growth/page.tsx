@@ -4,6 +4,7 @@ import ServicePageHero from "@/components/ServicePageHero";
 import FinalCTA from "@/components/FinalCTA";
 import { FeatureCardGrid, AnimatedSurface } from "@/components/ui/Card";
 import { CheckCircle2 } from "lucide-react";
+import { useMarket } from "@/context/MarketContext";
 
 const features = [
   { icon: "📣", title: "Google & Meta Ads", desc: "Targeted campaigns that bring patients actively searching for dental services — not random traffic." },
@@ -21,9 +22,13 @@ const results = [
   { stat: "0", label: "Missed leads after automation" },
 ];
 
-const targetTypes = ["General Dental Clinics", "Orthodontists", "Implant Specialists", "Cosmetic Dentists", "Paediatric Dentists", "Multi-Chair Practices", "New Clinic Startups"];
+const targetTypesUs = ["General Dental Clinics", "Orthodontists", "Implant Specialists", "Cosmetic Dentists", "Paediatric Dentists", "Multi-Chair Practices", "New Clinic Startups"];
+const targetTypesPk = ["General Dental Clinics", "Orthodontists", "Implant Specialists", "Cosmetic Dentists", "Paediatric Dentists", "Multi-Chair Practices", "Hospital Dental Depts", "New Clinic Startups"];
 
 export default function DentalClinicGrowth() {
+  const { market } = useMarket();
+  const targetTypes = market === "pk" ? targetTypesPk : targetTypesUs;
+
   return (
     <PageWrapper>
       <ServicePageHero

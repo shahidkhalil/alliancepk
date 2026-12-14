@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import PageWrapper from "@/components/PageWrapper";
 import ServicePageHero from "@/components/ServicePageHero";
 import FinalCTA from "@/components/FinalCTA";
 import {
-  caseStudies,
+  getCaseStudiesForMarket,
   type AdPlatform,
   type CaseStudy,
   type ProjectType,
 } from "@/lib/caseStudies";
+import { useMarket } from "@/context/MarketContext";
 
 const FILTER_LABELS: Record<"All" | ProjectType, string> = {
   All: "All",
@@ -336,6 +337,8 @@ function CaseStudyCard({ c }: { c: CaseStudy }) {
 export default function Portfolio() {
   const [filter, setFilter] = useState<"All" | ProjectType>("All");
   const [platform, setPlatform] = useState<AdPlatform>("Meta");
+  const { market } = useMarket();
+  const caseStudies = useMemo(() => getCaseStudiesForMarket(market), [market]);
 
   const filtered = (() => {
     const byType =

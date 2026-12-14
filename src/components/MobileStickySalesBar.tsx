@@ -1,25 +1,32 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Phone, ArrowRight } from "lucide-react";
+import { Phone, ArrowRight, MessageCircle } from "lucide-react";
 import { useForm } from "@/context/FormContext";
 import { usePackageOrder } from "@/context/PackageOrderContext";
-import { SALES_TEL_HREF } from "@/lib/siteContact";
+import { useMarket } from "@/context/MarketContext";
+import { getTelHref, getWhatsAppHref, formatMarketPhoneDisplay } from "@/lib/market";
 import { trackPhoneClick } from "@/lib/analytics";
 
 const HIDDEN_PREFIXES = ["/admin", "/ai-receptionist"];
 
 /**
- * Mobile-only closer: Call + Book.
+ * Mobile-only closer: Call/WhatsApp + Book.
  * On /pricing, Book opens the package request for the plan currently in view.
  */
 export default function MobileStickySalesBar() {
   const pathname = usePathname() || "";
   const { openForm, isOpen } = useForm();
   const { focused, openOrder, selection } = usePackageOrder();
+  const { market, config } = useMarket();
 
   const onPricing = pathname.startsWith("/pricing");
   const canBookPlan = onPricing && Boolean(focused);
+  const telHref = getTelHref(market);
+  const waHref = getWhatsAppHref(
+    market,
+    "Assalamualaikum — I’d like a free consultation for my clinic.",
+  );
 
   if (HIDDEN_PREFIXES.some((p) => pathname.startsWith(p)) || isOpen || selection) return null;
 
@@ -31,13 +38,26 @@ export default function MobileStickySalesBar() {
         aria-label="Quick contact"
       >
         <div className="flex gap-2 max-w-lg mx-auto w-full min-w-0">
-          {SALES_TEL_HREF ? (
+          {market === "pk" && waHref ? (
             <a
-              href={SALES_TEL_HREF}
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-analytics-label="whatsapp_click"
+              data-analytics-location="mobile_sticky"
+              className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 py-3 rounded-xl border border-[#25D366]/40 text-[#128C7E] text-xs font-black"
+            >
+              <MessageCircle className="w-3.5 h-3.5" aria-hidden />
+              WhatsApp
+            </a>
+          ) : telHref ? (
+            <a
+              href={telHref}
               onClick={() => trackPhoneClick("mobile_sticky")}
               data-analytics-label="phone_click"
               data-analytics-location="mobile_sticky"
               className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 py-3 rounded-xl border border-[#00283C]/20 text-[#00283C] text-xs font-black"
+              aria-label={formatMarketPhoneDisplay(market) || "Call"}
             >
               <Phone className="w-3.5 h-3.5" aria-hidden />
               Call
@@ -79,12 +99,11 @@ export default function MobileStickySalesBar() {
               data-analytics-location="mobile_sticky"
               className="flex-1 min-w-0 py-3 rounded-xl bg-[#00283C] text-white text-xs font-black px-1"
             >
-              Book Strategy Call
+              {config.primaryCta}
             </button>
           )}
         </div>
       </div>
-      {/* Spacer so content isn't covered on mobile */}
       <div className={`lg:hidden ${canBookPlan ? "h-[5.25rem]" : "h-[4.5rem]"}`} aria-hidden />
     </>
   );

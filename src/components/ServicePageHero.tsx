@@ -1,8 +1,10 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useForm } from "@/context/FormContext";
+import { useMarket } from "@/context/MarketContext";
 import { BreadcrumbSchema, ServiceSchema } from "@/components/StructuredData";
 import { planCtaForPath } from "@/lib/planCta";
+import { getServiceHeroForMarket } from "@/lib/marketContent";
 
 interface Props {
   badge: string;
@@ -22,33 +24,46 @@ export default function ServicePageHero({
   ctaHref,
 }: Props) {
   const { openForm } = useForm();
+  const { market, config } = useMarket();
   const pathname = usePathname() || "/";
+  const localized = getServiceHeroForMarket(market, pathname, {
+    badge,
+    headline,
+    highlight,
+    subheadline,
+  });
   const plan = planCtaForPath(pathname);
   const primaryHref = ctaHref ?? plan.href;
   const primaryLabel = ctaText ?? plan.label;
 
   return (
     <>
-      <ServiceSchema name={`${headline} ${highlight}`} description={subheadline} path={pathname} />
+      <ServiceSchema
+        name={`${localized.headline} ${localized.highlight}`}
+        description={localized.subheadline}
+        path={pathname}
+      />
       <BreadcrumbSchema
         items={[
           { name: "Home", path: "/" },
-          { name: `${headline} ${highlight}`, path: pathname },
+          { name: `${localized.headline} ${localized.highlight}`, path: pathname },
         ]}
       />
       <section className="relative bg-white border-b border-gray-100 pt-24 pb-10 sm:pt-28 sm:pb-14">
         <div className="relative max-w-3xl mx-auto px-6">
           <span className="badge-light mb-4 max-w-full text-[10px] sm:text-xs">
             <span className="w-1.5 h-1.5 rounded-full bg-[#00B4D8] flex-shrink-0" />
-            <span className="truncate">{badge}</span>
+            <span className="truncate">{localized.badge}</span>
           </span>
 
           <h1 className="text-[1.85rem] sm:text-5xl font-extrabold text-[#00283C] tracking-tight leading-[1.15] mb-4">
-            {headline}
-            <span className="block text-[#0077A8]">{highlight}</span>
+            {localized.headline}
+            <span className="block text-[#0077A8]">{localized.highlight}</span>
           </h1>
 
-          <p className="text-[15px] sm:text-lg text-gray-600 max-w-2xl mb-7 leading-relaxed">{subheadline}</p>
+          <p className="text-[15px] sm:text-lg text-gray-600 max-w-2xl mb-7 leading-relaxed">
+            {localized.subheadline}
+          </p>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
             <a
@@ -72,7 +87,7 @@ export default function ServicePageHero({
                 data-analytics-location="service_hero"
                 className="font-semibold text-[#0077A8] hover:underline text-left"
               >
-                Book a strategy call
+                {config.primaryCta}
               </button>
             </div>
           </div>

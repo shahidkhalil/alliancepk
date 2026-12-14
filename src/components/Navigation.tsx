@@ -1,8 +1,11 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Menu, X, ChevronDown } from "lucide-react";
 import { useForm } from "@/context/FormContext";
+import { useMarket } from "@/context/MarketContext";
 import { products } from "@/lib/productsData";
+import type { MarketId } from "@/lib/market";
+import { getMarketContent } from "@/lib/marketContent";
 
 interface DropdownLink { label: string; href: string; external?: boolean; }
 interface DropdownGroup { title: string; links: DropdownLink[]; }
@@ -104,11 +107,62 @@ function externalProps(external?: boolean) {
     : {};
 }
 
+function MarketSwitcher({
+  market,
+  onChange,
+  className = "",
+}: {
+  market: MarketId;
+  onChange: (m: MarketId) => void;
+  className?: string;
+}) {
+  return (
+    <div className={`inline-flex items-center rounded-full border border-gray-200 bg-gray-50 p-0.5 text-[11px] font-bold ${className}`}>
+      <button
+        type="button"
+        onClick={() => onChange("us")}
+        className={`rounded-full px-2.5 py-1 transition-colors ${market === "us" ? "bg-white text-[#00283C] shadow-sm" : "text-gray-500 hover:text-[#00283C]"}`}
+        aria-pressed={market === "us"}
+      >
+        US
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange("pk")}
+        className={`rounded-full px-2.5 py-1 transition-colors ${market === "pk" ? "bg-white text-[#00283C] shadow-sm" : "text-gray-500 hover:text-[#00283C]"}`}
+        aria-pressed={market === "pk"}
+      >
+        PK
+      </button>
+    </div>
+  );
+}
+
 export default function Navigation() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<string | null>(null);
   const { openForm } = useForm();
+  const { market, config, setMarket } = useMarket();
+  const hideHrefs = getMarketContent(market).navHideHrefs;
+
+  const visibleNavLinks = useMemo(() => {
+    if (!hideHrefs.length) return navLinks;
+    const hide = new Set(hideHrefs);
+    return navLinks.map((link) => {
+      if (!link.dropdown?.groups) return link;
+      return {
+        ...link,
+        dropdown: {
+          ...link.dropdown,
+          groups: link.dropdown.groups.map((g) => ({
+            ...g,
+            links: g.links.filter((d) => !hide.has(d.href)),
+          })),
+        },
+      };
+    });
+  }, [hideHrefs]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -138,15 +192,15 @@ export default function Navigation() {
                   fetchPriority="high"
                 />
               </a>
-              <a href="/dental-clinic-houston"
+              <a href={config.locationBadgeHref}
                 className="hidden xl:inline-flex items-center gap-1 text-xs font-semibold text-gray-400 hover:text-[#00283C] border-l border-gray-200 pl-3 transition-colors">
-                📍 Houston, TX
+                📍 {config.locationBadge}
               </a>
             </div>
 
             {/* Desktop nav */}
             <div className="hidden lg:flex items-center gap-1">
-              {navLinks.map((link) =>
+              {visibleNavLinks.map((link) =>
                 link.dropdown ? (
                   <div key={link.label} className="relative group">
                     <button
@@ -208,13 +262,14 @@ export default function Navigation() {
 
             {/* Desktop CTA */}
             <div className="hidden lg:flex items-center gap-3">
+              <MarketSwitcher market={market} onChange={setMarket} />
               <button
                 onClick={openForm}
                 data-analytics-label="book_consultation"
                 data-analytics-location="desktop_navigation"
                 className="btn-dark px-5 py-2.5 text-sm"
               >
-                Book a Strategy Call
+                {config.primaryCta}
               </button>
             </div>
 
@@ -233,7 +288,7 @@ export default function Navigation() {
       {mobileOpen && (
           <div className="fixed top-20 left-0 right-0 z-40 bg-white border-b border-gray-100 shadow-lg max-h-[80vh] overflow-y-auto">
             <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-1">
-              {navLinks.map((link) => (
+              {visibleNavLinks.map((link) => (
                 <div key={link.label}>
                   {link.dropdown ? (
                     <>
@@ -286,14 +341,18 @@ export default function Navigation() {
                   )}
                 </div>
               ))}
-              <div className="pt-3 border-t border-gray-100 mt-2">
+              <div className="pt-3 border-t border-gray-100 mt-2 space-y-3">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs font-semibold text-gray-500">Market</span>
+                  <MarketSwitcher market={market} onChange={setMarket} />
+                </div>
                 <button
                   type="button"
                   onClick={() => { setMobileOpen(false); openForm(); }}
                   data-analytics-label="book_consultation"
                   data-analytics-location="mobile_navigation"
                   className="btn-dark w-full py-3 text-sm">
-                  Book a Strategy Call
+                  {config.primaryCta}
                 </button>
               </div>
             </div>

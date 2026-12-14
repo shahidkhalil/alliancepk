@@ -1066,3 +1066,15 @@ export function getCaseStudiesByType(type: ProjectType | "All"): CaseStudy[] {
   if (type === "All") return caseStudies;
   return caseStudies.filter((c) => c.type === type);
 }
+
+function isPakistanCaseStudy(study: CaseStudy): boolean {
+  return (study.market || "").toLowerCase().includes("pakistan");
+}
+
+/** PK market: Pakistan studies first. US market: current catalog order. */
+export function getCaseStudiesForMarket(market: "us" | "pk"): CaseStudy[] {
+  if (market !== "pk") return caseStudies;
+  const pk = caseStudies.filter(isPakistanCaseStudy);
+  const rest = caseStudies.filter((c) => !isPakistanCaseStudy(c));
+  return [...pk, ...rest];
+}

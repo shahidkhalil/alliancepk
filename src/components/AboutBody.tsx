@@ -19,6 +19,8 @@ import {
   MapPin,
 } from "lucide-react";
 import { ServiceCardGrid } from "@/components/ui/Card";
+import { useMarket } from "@/context/MarketContext";
+import { getMarketContent } from "@/lib/marketContent";
 
 const softSurface =
   "rounded-2xl bg-white border border-[#E8EEF2] shadow-[0_1px_2px_rgba(0,40,60,0.04),0_12px_32px_rgba(0,40,60,0.06)]";
@@ -134,6 +136,9 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 export default function AboutBody() {
+  const { market } = useMarket();
+  const aboutCopy = getMarketContent(market).aboutBody;
+
   return (
     <>
       {/* Story */}
@@ -158,8 +163,7 @@ export default function AboutBody() {
                   be fixed.
                 </p>
                 <p className="text-[#00283C] font-semibold border-l-4 border-[#00B4D8] pl-4">
-                  We close that gap for healthcare clinics across the United States — with AI, websites,
-                  SEO, and marketing measured in appointments, not vanity metrics.
+                  {aboutCopy.storyHighlight}
                 </p>
               </div>
             </div>
@@ -182,8 +186,7 @@ export default function AboutBody() {
               Healthcare clinics that take appointments
             </h2>
             <p className="text-[#00283C]/55 text-sm sm:text-base leading-relaxed">
-              Not hospitals. Not pharmacies. Outpatient clinics that win or lose on local demand,
-              phone calls, and booking speed.
+              {aboutCopy.whoSubtitle}
             </p>
           </div>
 

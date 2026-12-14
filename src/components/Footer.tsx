@@ -1,10 +1,9 @@
+"use client";
+
 import Image from "next/image";
 import ConsentSettingsButton from "@/components/ConsentSettingsButton";
-import {
-  BUSINESS_ADDRESS_LINE,
-  BUSINESS_ADDRESS_MAPS_HREF,
-  SALES_EMAIL,
-} from "@/lib/siteContact";
+import { useMarket } from "@/context/MarketContext";
+import { formatMarketPhoneDisplay, getTelHref, getWhatsAppHref } from "@/lib/market";
 import { productNavLinks } from "@/lib/productsData";
 
 const services = [
@@ -19,12 +18,16 @@ const services = [
 ];
 
 export default function Footer() {
+  const { market, config } = useMarket();
+  const telHref = getTelHref(market);
+  const waHref = getWhatsAppHref(market);
+  const phoneDisplay = formatMarketPhoneDisplay(market);
+
   return (
     <footer className="bg-[#040C14] text-white">
       <div className="max-w-7xl mx-auto px-6 lg:px-8 py-14">
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-10 pb-10 border-b border-white/[0.07]">
 
-          {/* Brand */}
           <div className="sm:col-span-2 lg:col-span-1">
             <a href="/" className="inline-block mb-5">
               <Image
@@ -36,7 +39,9 @@ export default function Footer() {
               />
             </a>
             <p className="text-white/60 text-sm leading-relaxed">
-              America&apos;s specialist digital marketing agency for dental and aesthetic clinics.
+              {market === "pk"
+                ? "Pakistan’s growth partner for doctors, clinics, and hospitals — AI, websites, and digital marketing measured by appointments."
+                : "America’s specialist digital marketing agency for dental and aesthetic clinics."}
             </p>
             <p className="text-white/60 text-xs mt-3 font-semibold italic">Digitally Yours</p>
 
@@ -51,7 +56,6 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Products */}
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-white/60 mb-4">Our Products</p>
             <ul className="space-y-2.5">
@@ -69,7 +73,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Services */}
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-white/60 mb-4">Services</p>
             <ul className="space-y-2.5">
@@ -81,7 +84,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Company */}
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-white/60 mb-4">Company</p>
             <ul className="space-y-2.5">
@@ -101,31 +103,39 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Contact */}
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-white/60 mb-4">Contact</p>
             <div className="space-y-3">
-              <a href={`mailto:${SALES_EMAIL}`} className="block text-sm text-white/60 hover:text-white transition-colors">
-                {SALES_EMAIL}
+              <a href={`mailto:${config.email}`} className="block text-sm text-white/60 hover:text-white transition-colors">
+                {config.email}
               </a>
-              <a href="/about#contact" className="block text-sm text-white/60 hover:text-white transition-colors">
-                Contact us
-              </a>
-              <a
-                href={BUSINESS_ADDRESS_MAPS_HREF}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block text-sm text-white/60 hover:text-white transition-colors leading-relaxed break-words"
-              >
-                {BUSINESS_ADDRESS_LINE}
-              </a>
+              {market === "pk" && waHref ? (
+                <a href={waHref} target="_blank" rel="noopener noreferrer" className="block text-sm text-white/60 hover:text-white transition-colors">
+                  WhatsApp {phoneDisplay}
+                </a>
+              ) : telHref ? (
+                <a href={telHref} className="block text-sm text-white/60 hover:text-white transition-colors">
+                  {phoneDisplay || "Call us"}
+                </a>
+              ) : (
+                <a href="/about#contact" className="block text-sm text-white/60 hover:text-white transition-colors">
+                  Contact us
+                </a>
+              )}
+              <p className="block text-sm text-white/60 leading-relaxed break-words">
+                {config.addressLine}
+              </p>
             </div>
           </div>
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/60 text-center sm:text-left">
           <p className="max-w-full">© {new Date().getFullYear()} Alliance Tech (PVT) LTD. All rights reserved.</p>
-          <p className="max-w-full px-2">Specialist digital marketing for dental & aesthetic clinics across the United States.</p>
+          <p className="max-w-full px-2">
+            {market === "pk"
+              ? "Specialist digital growth for clinics and hospitals across Pakistan."
+              : "Specialist digital marketing for dental & aesthetic clinics across the United States."}
+          </p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <a href="/privacy-policy" className="hover:text-white/60 transition-colors">Privacy Policy</a>
             <a href="/terms-of-service" className="hover:text-white/60 transition-colors">Terms of Service</a>

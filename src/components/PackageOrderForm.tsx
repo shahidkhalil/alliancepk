@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Loader2, CheckCircle2, ArrowRight } from "lucide-react";
 import { usePackageOrder } from "@/context/PackageOrderContext";
+import { useMarket } from "@/context/MarketContext";
 import { priceToNumber, trackConversion, trackEvent } from "@/lib/analytics";
 
 const ENDPOINT =
@@ -11,6 +12,7 @@ const ENDPOINT =
 
 export default function PackageOrderForm() {
   const { selection, closeOrder } = usePackageOrder();
+  const { market, config } = useMarket();
   const [form, setForm] = useState({ name: "", email: "", phone: "", clinicName: "", notes: "" });
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [reference, setReference] = useState("");
@@ -18,7 +20,8 @@ export default function PackageOrderForm() {
   const startedRef = useRef(false);
 
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
-  const phoneOk = form.phone.replace(/\D/g, "").length >= 10;
+  const phoneDigits = form.phone.replace(/\D/g, "").length;
+  const phoneOk = market === "pk" ? phoneDigits >= 10 : phoneDigits >= 10;
   const canSubmit = form.name.trim().length >= 2 && emailOk && phoneOk && status !== "sending";
 
   const close = () => {
@@ -49,7 +52,7 @@ export default function PackageOrderForm() {
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, ...selection }),
+        body: JSON.stringify({ ...form, ...selection, market, currency: config.currency }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong.");
@@ -60,17 +63,20 @@ export default function PackageOrderForm() {
         form_id: "package_order",
         service_id: selection.serviceId,
         package_name: selection.packageName,
+        market,
       });
       trackConversion("quote_request", {
         budget: value,
         industry: "healthcare",
         service: selection.serviceId,
         package_name: selection.packageName,
+        market,
       });
       trackEvent("generate_lead", {
         lead_source: "package_order",
-        currency: "USD",
+        currency: config.currency,
         value,
+        market,
         service_id: selection.serviceId,
         package_name: selection.packageName,
       });
@@ -150,7 +156,8 @@ export default function PackageOrderForm() {
                   </div>
                   <div>
                     <label className={label}>Phone / WhatsApp *</label>
-                    <input className={field} inputMode="tel" value={form.phone} placeholder="(555) 123-4567"
+                    <input className={field} inputMode="tel" value={form.phone}
+                      placeholder={market === "pk" ? "03XX XXXXXXX" : "(555) 123-4567"}
                       onChange={(e) => updateField("phone", e.target.value)} />
                   </div>
                   <div>

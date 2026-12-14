@@ -2,44 +2,30 @@
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
 import { useForm } from "@/context/FormContext";
-
-const messages = [
-  { from: "patient", text: "Hi, what are your clinic hours?", time: "9:02 AM" },
-  { from: "ai", text: "Hello! We're open 9 AM to 7 PM, Monday through Saturday. Would you like to book an appointment?", time: "9:02 AM" },
-  { from: "patient", text: "Yes, I need an appointment for a teeth cleaning", time: "9:03 AM" },
-  { from: "ai", text: "Sure! What's your name and preferred date/time? I'll book it for you right now. 😊", time: "9:03 AM" },
-  { from: "patient", text: "John Miller, tomorrow Saturday 11am", time: "9:04 AM" },
-  { from: "ai", text: "✅ Done! John Miller — Saturday 11 AM. Confirmation sent. See you at the clinic!", time: "9:04 AM" },
-];
+import { useMarket } from "@/context/MarketContext";
+import { getMarketContent } from "@/lib/marketContent";
 
 export default function WhatsAppDemo() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
   const { openForm } = useForm();
+  const { market } = useMarket();
+  const copy = getMarketContent(market).whatsappDemo;
 
   return (
     <section className="py-16 lg:py-20 bg-white" ref={ref}>
       <div className="max-w-5xl mx-auto px-6">
         <div className="grid lg:grid-cols-2 gap-10 items-center">
-
-          {/* Left — text */}
           <motion.div initial={{ opacity: 0, x: -24 }} animate={inView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.6 }}>
-            <span className="badge-light mb-5">WHATSAPP AI AUTOMATION</span>
+            <span className="badge-light mb-5">{copy.badge}</span>
             <h2 className="text-3xl lg:text-4xl font-extrabold text-[#00283C] tracking-tight mt-4 mb-4">
-              Your WhatsApp Books Patients<br />
-              <span className="gradient-heading">While You Sleep</span>
+              {copy.titleLine1}
+              <br />
+              <span className="gradient-heading">{copy.titleHighlight}</span>
             </h2>
-            <p className="text-gray-500 leading-relaxed mb-6">
-              American patients prefer WhatsApp over phone calls. Our AI replies instantly in English, qualifies the patient, and books the appointment — all automatically, 24/7.
-            </p>
+            <p className="text-gray-500 leading-relaxed mb-6">{copy.blurb}</p>
             <ul className="space-y-3 mb-8">
-              {[
-                "Instant replies in under 5 seconds",
-                "English — natural conversation",
-                "Books directly into your calendar",
-                "Handles pricing, FAQ, directions",
-                "Sends reminders to cut no-shows",
-              ].map((item) => (
+              {copy.bullets.map((item) => (
                 <li key={item} className="flex items-center gap-2.5 text-sm text-gray-600">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#00B4D8] flex-shrink-0" />
                   {item}
@@ -47,14 +33,12 @@ export default function WhatsAppDemo() {
               ))}
             </ul>
             <button onClick={openForm} className="btn-dark px-7 py-3.5 text-sm">
-              Get WhatsApp AI for My Clinic
+              {copy.ctaLabel}
             </button>
           </motion.div>
 
-          {/* Right — WhatsApp mock */}
           <motion.div initial={{ opacity: 0, x: 24 }} animate={inView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.6, delay: 0.1 }}>
             <div className="light-island mx-auto max-w-sm overflow-hidden rounded-2xl border border-gray-100 shadow-2xl lg:mx-0 lg:ml-auto">
-              {/* WA header */}
               <div className="flex items-center gap-3 px-4 py-3" style={{ background: "#075E54" }}>
                 <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-sm">AT</div>
                 <div>
@@ -66,10 +50,9 @@ export default function WhatsAppDemo() {
                 </svg>
               </div>
 
-              {/* Chat body */}
               <div className="p-4 space-y-3 min-h-[320px]" style={{ background: "#ECE5DD" }}>
-                {messages.map((m, i) => (
-                  <motion.div key={i}
+                {copy.messages.map((m, i) => (
+                  <motion.div key={`${m.text}-${i}`}
                     initial={{ opacity: 0, y: 8 }} animate={inView ? { opacity: 1, y: 0 } : {}}
                     transition={{ delay: 0.3 + i * 0.15 }}
                     className={`flex ${m.from === "patient" ? "justify-end" : "justify-start"}`}>

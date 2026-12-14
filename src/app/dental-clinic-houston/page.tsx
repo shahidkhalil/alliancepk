@@ -3,6 +3,7 @@ import PageWrapper from "@/components/PageWrapper";
 import ServicePageHero from "@/components/ServicePageHero";
 import FinalCTA from "@/components/FinalCTA";
 import { FeatureCardGrid, AnimatedSurface, ContentCardList } from "@/components/ui/Card";
+import { useMarket } from "@/context/MarketContext";
 
 const services = [
   {
@@ -121,6 +122,7 @@ const faqs = [
 ];
 
 export default function DentalClinicHouston() {
+  const { market, setMarket } = useMarket();
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -137,6 +139,27 @@ export default function DentalClinicHouston() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
+      {market === "pk" ? (
+        <div className="bg-[#E8F7FB] border-b border-[#00B4D8]/25 pt-20">
+          <div className="max-w-4xl mx-auto px-6 py-3 text-sm text-[#00283C] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <p>
+              Looking for <strong>Pakistan clinic packages</strong>? This page is for Houston, TX.
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setMarket("pk")}
+                className="font-bold text-[#0077A8] hover:underline"
+              >
+                Stay on PK market
+              </button>
+              <a href="/pricing" className="font-bold text-[#0077A8] hover:underline">
+                View PKR pricing →
+              </a>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <ServicePageHero
         badge="AI AUTOMATION FOR DENTAL CLINICS — HOUSTON, TX"
         headline="AI Automation That Helps Houston Dental Clinics"

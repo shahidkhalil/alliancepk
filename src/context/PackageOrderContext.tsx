@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useState, ReactNode, useCallback } from "react";
 import { priceToNumber, trackEvent } from "@/lib/analytics";
+import { readStoredMarket, getMarketConfig } from "@/lib/market";
 
 export interface PackageSelection {
   serviceId: string;
@@ -39,9 +40,12 @@ export function PackageOrderProvider({ children }: { children: ReactNode }) {
 
   const openOrder = (nextSelection: PackageSelection) => {
     const value = priceToNumber(nextSelection.price);
+    const market = readStoredMarket() ?? "us";
+    const currency = getMarketConfig(market).currency;
     trackEvent("begin_checkout", {
-      currency: "USD",
+      currency,
       value,
+      market,
       items: [
         {
           item_id: nextSelection.serviceId,

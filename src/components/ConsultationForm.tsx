@@ -23,6 +23,7 @@ import {
   submitCompleteLead,
 } from "@/lib/formTracking";
 import { trackEvent, trackFormSubmit } from "@/lib/analytics";
+import { useMarket } from "@/context/MarketContext";
 
 const clinicTypes = [
   { label: "Dental Clinic", icon: Stethoscope },
@@ -50,6 +51,7 @@ const emptyForm: FormFields = {
 };
 
 export default function ConsultationForm({ isOpen, onClose }: Props) {
+  const { market, config } = useMarket();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormFields>(emptyForm);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -60,9 +62,11 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
   const submittedRef = useRef(false);
   const startedRef = useRef(false);
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const marketRef = useRef(market);
 
   formRef.current = form;
   stepRef.current = step;
+  marketRef.current = market;
 
   useEffect(() => {
     if (isOpen) {
@@ -85,7 +89,7 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
     const current = formRef.current;
     if (!sid || !hasMeaningfulData(current)) return;
     try {
-      await saveFormDraft(sid, current, stepRef.current);
+      await saveFormDraft(sid, current, stepRef.current, marketRef.current);
     } catch (err) {
       console.error("Draft save failed:", err);
     }
@@ -150,18 +154,22 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
 
     try {
-      await submitCompleteLead(form, sessionIdRef.current);
+      await submitCompleteLead(form, sessionIdRef.current, "consultation_form", market);
       setStatus("success");
       trackFormSubmit("consultation_form", {
         service: form.clinicType,
         lead_source: "consultation_form",
+        market,
       });
       trackEvent("form_submit", {
         form_id: "consultation_form",
         clinic_type: form.clinicType,
+        market,
       });
       trackEvent("generate_lead", {
         lead_source: "consultation_form",
+        market,
+        currency: config.currency,
         clinic_type: form.clinicType,
       });
     } catch (err) {

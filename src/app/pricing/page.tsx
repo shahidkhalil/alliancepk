@@ -1,20 +1,28 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import PageWrapper from "@/components/PageWrapper";
 import ServicePricingSection from "@/components/ServicePricingSection";
-import { pricingServices, serviceCategories, ServiceCategory } from "@/lib/pricingData";
+import { ServiceCategory } from "@/lib/pricingData";
+import { getPricingServices } from "@/lib/pricingByMarket";
 import { useForm } from "@/context/FormContext";
+import { useMarket } from "@/context/MarketContext";
 import { FeatureCardGrid } from "@/components/ui/Card";
 
 /* ─── Why Alliance Tech ─────────────────────────────────────────────────────── */
 function WhySection() {
+  const { config, market } = useMarket();
   const points = [
     { title: "No Hidden Fees", desc: "Every line item is on this page. The number you see is the number on your invoice — no surprise setup or platform charges." },
     { title: "You Own Everything", desc: "Code, assets, ad accounts, and patient data are 100% yours at delivery. Walk away whenever you like and it all stays with you." },
-    { title: "US Healthcare Focused", desc: "Built for US clinics only — HIPAA-ready infrastructure, US-market pricing, and copywriting that sounds like your front desk." },
-    { title: "Guaranteed Results", desc: "Most services carry a performance or satisfaction guarantee. If we miss the KPIs we agreed on, you don't pay for the month." },
+    { title: config.whyHealthcareTitle, desc: config.whyHealthcareDesc },
+    {
+      title: "Guaranteed Results",
+      desc: market === "pk"
+        ? "Most services carry a clear delivery or satisfaction commitment. If we miss agreed setup milestones, we make it right."
+        : "Most services carry a performance or satisfaction guarantee. If we miss the KPIs we agreed on, you don't pay for the month.",
+    },
   ];
   return (
     <section className="border-t border-gray-100 py-14 bg-[#F8FAFC]">
@@ -24,7 +32,11 @@ function WhySection() {
           <h2 className="text-2xl font-black text-[#00283C] mt-4 tracking-tight">
             Built Different. <span className="gradient-heading">Priced Honestly.</span>
           </h2>
-          <p className="text-gray-600 text-sm mt-3">Four promises we put in writing before you spend a dollar.</p>
+          <p className="text-gray-600 text-sm mt-3">
+            {market === "pk"
+              ? "Four promises we put in writing before you spend a rupee."
+              : "Four promises we put in writing before you spend a dollar."}
+          </p>
         </div>
         <FeatureCardGrid
           items={points.map((p) => ({ icon: <Check className="w-4 h-4 text-[#0077A8]" strokeWidth={3} />, title: p.title, desc: p.desc }))}
@@ -38,6 +50,7 @@ function WhySection() {
 /* ─── Bottom CTA ────────────────────────────────────────────────────────────── */
 function BottomCTA() {
   const { openForm } = useForm();
+  const { config } = useMarket();
   return (
     <section className="py-16 bg-[#00283C]">
       <div className="max-w-2xl mx-auto px-6 text-center">
@@ -46,7 +59,7 @@ function BottomCTA() {
           Not sure which plan fits?
         </h2>
         <p className="text-white/55 text-sm leading-relaxed mb-8">
-          Scroll up and request the plan in front of you. If you want a recommendation first, book a strategy call.
+          Scroll up and request the plan in front of you. If you want a recommendation first, {config.primaryCta.toLowerCase()}.
         </p>
         <div className="flex flex-col items-center justify-center gap-4">
           <a
@@ -64,7 +77,7 @@ function BottomCTA() {
             data-analytics-location="pricing_bottom"
             className="text-sm font-semibold text-[#00B4D8] hover:underline"
           >
-            Book a strategy call
+            {config.primaryCta}
           </button>
         </div>
       </div>
@@ -75,9 +88,39 @@ function BottomCTA() {
 /* ─── Main page content ──────────────────────────────────────────────────────── */
 function PricingContent() {
   const { openForm } = useForm();
+  const { market, config } = useMarket();
+  const pricingServices = useMemo(() => getPricingServices(market), [market]);
+  const defaultServiceId = pricingServices[0]?.id ?? "healthcare-growth";
   const [activeCategory, setActiveCategory] = useState<ServiceCategory>("All");
-  const [activeId, setActiveId] = useState(pricingServices[0].id);
+  const [activeId, setActiveId] = useState(defaultServiceId);
   const [pickerOpen, setPickerOpen] = useState(false);
+
+  /** Sidebar / mobile category order follows catalog order (Growth → Website → rest for PK). */
+  const orderedCategories = useMemo(() => {
+    const seen = new Set<string>();
+    const cats: ServiceCategory[] = [];
+    for (const s of pricingServices) {
+      if (!seen.has(s.category)) {
+        seen.add(s.category);
+        cats.push(s.category as ServiceCategory);
+      }
+    }
+    return cats;
+  }, [pricingServices]);
+
+  // When market changes, open the first catalog service (unless a hash deep-link is present).
+  useEffect(() => {
+    const hash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
+    if (hash && pricingServices.some((s) => s.id === hash)) {
+      setActiveId(hash);
+      setActiveCategory("All");
+      return;
+    }
+    if (pricingServices[0]) {
+      setActiveId(pricingServices[0].id);
+      setActiveCategory("All");
+    }
+  }, [market, pricingServices]);
 
   const filtered = activeCategory === "All"
     ? pricingServices
@@ -85,11 +128,19 @@ function PricingContent() {
 
   useEffect(() => {
     if (!filtered.find((s) => s.id === activeId)) {
-      setActiveId(filtered[0]?.id ?? pricingServices[0].id);
+      setActiveId(filtered[0]?.id ?? pricingServices[0]?.id ?? "healthcare-growth");
     }
   }, [activeCategory]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const active = pricingServices.find((s) => s.id === activeId) ?? pricingServices[0];
+
+  if (!active) {
+    return (
+      <section className="pt-36 pb-20 px-6 text-center text-gray-500">
+        Loading market pricing…
+      </section>
+    );
+  }
 
   const selectService = (id: string) => {
     setActiveId(id);
@@ -99,7 +150,7 @@ function PricingContent() {
     });
   };
 
-  const mobileCategories = (serviceCategories.filter((c) => c !== "All") as ServiceCategory[]);
+  const mobileCategories = orderedCategories;
 
   // Deep link: /pricing#service-id opens that service directly.
   useEffect(() => {
@@ -115,7 +166,7 @@ function PricingContent() {
     applyHash();
     window.addEventListener("hashchange", applyHash);
     return () => window.removeEventListener("hashchange", applyHash);
-  }, []);
+  }, [pricingServices]);
 
   return (
     <>
@@ -137,14 +188,16 @@ function PricingContent() {
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <span className="badge-light mb-5">
               <span className="w-1.5 h-1.5 rounded-full bg-[#00B4D8] animate-pulse" />
-              PRICING
+              {config.pricingEyebrow}
             </span>
             <h1 className="text-4xl lg:text-5xl font-black text-[#00283C] tracking-tight leading-tight mt-4 mb-4">
               Transparent Pricing.<br />
               <span className="gradient-heading">No Surprises, Ever.</span>
             </h1>
             <p className="text-gray-600 text-base leading-relaxed mb-6 max-w-2xl">
-              Every service has clearly defined packages with published prices and feature lists. Pick what you need and know exactly what you&apos;re paying before you sign anything.
+              {market === "pk"
+                ? "Every Pakistan clinic package has published PKR prices and feature lists. Pick what you need and know exactly what you’re paying before you sign anything."
+                : "Every service has clearly defined packages with published prices and feature lists. Pick what you need and know exactly what you’re paying before you sign anything."}
             </p>
             <div className="flex flex-col items-start gap-3 mb-6">
               <a
@@ -163,7 +216,7 @@ function PricingContent() {
                   data-analytics-location="pricing_hero"
                   className="font-semibold text-[#0077A8] hover:underline"
                 >
-                  Book a strategy call
+                  {config.primaryCta}
                 </button>
                 <span aria-hidden> · </span>
                 <a href="/ai-receptionist" className="font-semibold text-[#0077A8] hover:underline">
@@ -175,7 +228,7 @@ function PricingContent() {
               Built for US healthcare clinics that need more booked appointments — not vanity traffic.
             </p>
             <div className="flex flex-wrap gap-x-6 gap-y-2">
-              {["No hidden fees", "Cancel monthly plans anytime", "You own everything we build", "US market pricing"].map((t) => (
+              {["No hidden fees", "Cancel monthly plans anytime", "You own everything we build", config.pricingTrustLine].map((t) => (
                 <span key={t} className="flex items-center gap-1.5 text-xs text-gray-400">
                   <Check className="w-3 h-3 text-[#00B4D8]" strokeWidth={3} /> {t}
                 </span>
@@ -193,7 +246,7 @@ function PricingContent() {
           {/* Sidebar nav */}
           <aside className="hidden lg:block w-56 flex-shrink-0 sticky top-28">
             <div className="space-y-6">
-              {(serviceCategories.filter(c => c !== "All") as ServiceCategory[]).map((cat) => {
+              {orderedCategories.map((cat) => {
                 const catServices = pricingServices.filter((s) => s.category === cat);
                 return (
                   <div key={cat}>

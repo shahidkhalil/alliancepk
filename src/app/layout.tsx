@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import AnalyticsProvider from "@/components/AnalyticsProvider";
+import ClientProviders from "@/components/ClientProviders";
 import { OrganizationSchema } from "@/components/StructuredData";
 import "./globals.css";
 
@@ -100,7 +101,9 @@ gtag('config', '${GA_ID}', {
       </head>
       <body className="antialiased">
         <OrganizationSchema />
-        <AnalyticsProvider>{children}</AnalyticsProvider>
+        <AnalyticsProvider>
+          <ClientProviders>{children}</ClientProviders>
+        </AnalyticsProvider>
       </body>
     </html>
   );

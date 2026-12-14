@@ -1,6 +1,6 @@
 "use client";
 import { motion, useInView, useReducedMotion, AnimatePresence } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bot,
   MessageCircle,
@@ -11,74 +11,10 @@ import {
   MapPin,
   Check,
 } from "lucide-react";
+import { useMarket } from "@/context/MarketContext";
+import { getMarketContent } from "@/lib/marketContent";
 
-const workflow = [
-  {
-    verb: "Answer",
-    title: "Maya AI Receptionist",
-    desc: "Every call gets picked up — nights, weekends, and peak hours — in your clinic's voice.",
-    outcome: "0 missed calls",
-    href: "/ai-receptionist",
-    Icon: Bot,
-    feed: [
-      "Incoming call · 7:42 PM",
-      "AI: “Thanks for calling — how can I help?”",
-      "Patient qualified → sent to booking",
-    ],
-  },
-  {
-    verb: "Reply",
-    title: "WhatsApp & Chat AI",
-    desc: "Messages get an instant answer, the patient is qualified, and nothing sits unread.",
-    outcome: "Replies in seconds",
-    href: "/whatsapp-ai-automation",
-    Icon: MessageCircle,
-    feed: [
-      "New WhatsApp message received",
-      "AI replied in 4 seconds",
-      "Treatment + insurance confirmed",
-    ],
-  },
-  {
-    verb: "Book",
-    title: "Auto Booking",
-    desc: "Open slots are offered and confirmed automatically — no phone tag, no waiting.",
-    outcome: "Booked on first contact",
-    href: "/ai-receptionist",
-    Icon: CalendarCheck,
-    feed: [
-      "Checking live calendar availability",
-      "Tue 10:30 AM offered and accepted",
-      "Appointment written to your system",
-    ],
-  },
-  {
-    verb: "Remind",
-    title: "App & Reminders",
-    desc: "Confirmations, reminders, and recovery messages run themselves so chairs stay full.",
-    outcome: "Fewer no-shows",
-    href: "/clinic-mobile-app",
-    Icon: BellRing,
-    feed: [
-      "Confirmation sent instantly",
-      "Reminders at 24h and 2h before",
-      "Missed? Rebooking offer goes out",
-    ],
-  },
-  {
-    verb: "Record",
-    title: "Records & Admin",
-    desc: "Intake, charting, and billing stay paperless and connected to every booking.",
-    outcome: "100% paperless",
-    href: "/ehr-platform",
-    Icon: ClipboardList,
-    feed: [
-      "Digital intake completed before arrival",
-      "Chart and billing updated",
-      "Zero paperwork at the front desk",
-    ],
-  },
-];
+const workflowIcons = [Bot, MessageCircle, CalendarCheck, BellRing, ClipboardList] as const;
 
 const STEP_MS = 3000;
 
@@ -88,6 +24,18 @@ export default function Solutions() {
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(0);
   const [autoplay, setAutoplay] = useState(true);
+  const { market } = useMarket();
+  const solutionsCopy = getMarketContent(market).solutions;
+  const workflow = useMemo(
+    () =>
+      solutionsCopy.workflow.map((step, i) => ({
+        ...step,
+        Icon: workflowIcons[i] ?? Bot,
+      })),
+    [solutionsCopy.workflow],
+  );
+  const pricingHref = market === "pk" ? "/pricing" : "/pricing#ai-automation";
+  const planCta = market === "pk" ? "See PKR packages" : "See Maya plans";
 
   useEffect(() => {
     if (!autoplay || reduceMotion || !inView) return;
@@ -95,7 +43,7 @@ export default function Solutions() {
       setActive((prev) => (prev + 1) % workflow.length);
     }, STEP_MS);
     return () => clearInterval(timer);
-  }, [autoplay, reduceMotion, inView]);
+  }, [autoplay, reduceMotion, inView, workflow.length]);
 
   const current = workflow[active];
   const progress = (active / (workflow.length - 1)) * 100;
@@ -341,12 +289,12 @@ export default function Solutions() {
             </p>
           </div>
           <a
-            href="/pricing#ai-automation"
+            href={pricingHref}
             data-analytics-label="view_maya_plans"
             data-analytics-location="services"
             className="btn-dark inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm flex-shrink-0 min-h-[48px]"
           >
-            See Maya plans
+            {planCta}
             <ArrowRight className="w-4 h-4" aria-hidden />
           </a>
         </motion.div>
@@ -363,12 +311,12 @@ export default function Solutions() {
           <div className="flex items-center gap-3 relative z-[1]">
             <MapPin className="w-5 h-5 text-[#00B4D8] flex-shrink-0" strokeWidth={2} aria-hidden />
             <div>
-              <p className="text-white font-bold text-sm">Houston-based — automating clinics across the United States</p>
-              <p className="text-white/50 text-xs mt-0.5">Houston · Los Angeles · Chicago · Dallas · and beyond</p>
+              <p className="text-white font-bold text-sm">{solutionsCopy.locationTitle}</p>
+              <p className="text-white/50 text-xs mt-0.5">{solutionsCopy.locationSub}</p>
             </div>
           </div>
-          <a href="/dental-clinic-houston" className="relative z-[1] flex-shrink-0 btn-dark px-5 py-2.5 text-sm whitespace-nowrap">
-            Houston Clinics →
+          <a href={solutionsCopy.locationHref} className="relative z-[1] flex-shrink-0 btn-dark px-5 py-2.5 text-sm whitespace-nowrap">
+            {solutionsCopy.locationCta}
           </a>
         </motion.div>
       </div>

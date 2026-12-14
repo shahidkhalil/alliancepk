@@ -1,49 +1,15 @@
 "use client";
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
-
-const steps = [
-  {
-    num: "01",
-    title: "Automation Audit",
-    time: "Day 1",
-    desc: "We map every way a patient reaches you — calls, chat, WhatsApp, forms — and pinpoint exactly where inquiries are being dropped.",
-  },
-  {
-    num: "02",
-    title: "Your Automation Blueprint",
-    time: "Day 2–3",
-    desc: "We show you which workflows to automate first, what each one recovers, and the results to expect in 30, 60, and 90 days.",
-  },
-  {
-    num: "03",
-    title: "Build & Connect",
-    time: "Day 3–7",
-    desc: "We configure your AI receptionist, messaging, booking, and reminders — connected to your calendar and EHR before anything goes live.",
-  },
-  {
-    num: "04",
-    title: "Train on Your Clinic",
-    time: "Day 7–10",
-    desc: "The AI learns your treatments, hours, pricing, and escalation rules, so every answer sounds like your front desk.",
-  },
-  {
-    num: "05",
-    title: "Go Live & Tune",
-    time: "Day 10–14",
-    desc: "We launch, listen to real conversations, and refine handling until bookings land cleanly and nothing needs a human chase.",
-  },
-  {
-    num: "06",
-    title: "Monitor & Expand",
-    time: "Ongoing",
-    desc: "Monthly reporting on calls answered, appointments booked, and no-shows recovered — then we automate the next workflow.",
-  },
-];
+import { useMarket } from "@/context/MarketContext";
+import { getMarketContent } from "@/lib/marketContent";
 
 export default function Process() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
+  const { market } = useMarket();
+  const copy = getMarketContent(market).process;
+  const pricingHref = market === "pk" ? "/pricing" : "/pricing#ai-automation";
 
   return (
     <section className="py-20 lg:py-28 bg-white" ref={ref}>
@@ -53,18 +19,15 @@ export default function Process() {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           className="text-center mb-14"
         >
-          <span className="badge-light mb-4">HOW IT WORKS</span>
+          <span className="badge-light mb-4">{copy.badge}</span>
           <h2 className="text-3xl lg:text-4xl font-extrabold text-[#00283C] tracking-tight mt-4 mb-3">
-            Live Automation in <span className="gradient-heading">Two Weeks</span>
+            {copy.titleBefore} <span className="gradient-heading">{copy.titleHighlight}</span>
           </h2>
-          <p className="text-gray-500 max-w-xl mx-auto">
-            A clear rollout with no guesswork and no disruption to your clinic. You&apos;ll always
-            know what&apos;s being automated and why.
-          </p>
+          <p className="text-gray-500 max-w-xl mx-auto">{copy.subtitle}</p>
         </motion.div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-          {steps.map((step, i) => (
+          {copy.steps.map((step, i) => (
             <motion.div
               key={step.num}
               initial={{ opacity: 0, y: 18 }}
@@ -86,18 +49,15 @@ export default function Process() {
           ))}
         </div>
 
-        <p className="text-center text-sm text-gray-500 mb-6">
-          Minimum 3–6 month engagement. Just enough time for results to compound and your ROI to
-          become undeniable.
-        </p>
+        <p className="text-center text-sm text-gray-500 mb-6">{copy.footerNote}</p>
         <div className="flex justify-center">
           <a
-            href="/pricing#ai-automation"
+            href={pricingHref}
             data-analytics-label="view_maya_plans"
             data-analytics-location="process"
             className="btn-dark px-8 py-4 text-base inline-flex items-center justify-center"
           >
-            See Maya plans
+            {copy.ctaLabel}
           </a>
         </div>
       </div>

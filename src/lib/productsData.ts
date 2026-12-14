@@ -1,5 +1,7 @@
 import type { ComponentType, SVGProps } from "react";
 import { Bot, SearchCheck, LineChart, HeartPulse } from "lucide-react";
+import type { MarketId } from "@/lib/market";
+import { getProductCopy } from "@/lib/marketContent";
 
 export type Product = {
   id: string;
@@ -66,3 +68,15 @@ export const productNavLinks = [
     external: Boolean(p.external),
   })),
 ];
+
+export function getProductsForMarket(market: MarketId = "us"): Product[] {
+  return products.map((p) => {
+    const localized = getProductCopy(market, p.id);
+    if (!localized) return p;
+    return {
+      ...p,
+      blurb: localized.blurb ?? p.blurb,
+      cta: localized.cta ?? p.cta,
+    };
+  });
+}

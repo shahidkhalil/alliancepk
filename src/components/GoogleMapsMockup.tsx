@@ -1,10 +1,14 @@
 "use client";
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
+import { useMarket } from "@/context/MarketContext";
+import { getMarketContent } from "@/lib/marketContent";
 
 export default function GoogleMapsMockup() {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
+  const { market } = useMarket();
+  const copy = getMarketContent(market).mapsMockup;
 
   return (
     <div ref={ref} className="light-island mx-auto max-w-2xl overflow-hidden rounded-2xl border border-gray-200 shadow-2xl">
@@ -37,13 +41,13 @@ export default function GoogleMapsMockup() {
 
         {/* Business profile card */}
         <div className="bg-white p-5">
-          <p className="text-sm font-extrabold text-[#00283C] mb-1">Your Clinic — Dental & Implants</p>
+          <p className="text-sm font-extrabold text-[#00283C] mb-1">{copy.clinicName}</p>
           <div className="flex items-center gap-1.5 mb-2">
             <span className="text-amber-400 text-xs">★★★★★</span>
             <span className="text-xs font-bold text-gray-600">4.9</span>
             <span className="text-xs text-gray-400">(312 reviews)</span>
           </div>
-          <p className="text-xs text-gray-400 mb-3">Dental clinic · River Oaks, Houston</p>
+          <p className="text-xs text-gray-400 mb-3">{copy.locationLine}</p>
           <motion.span initial={{ opacity: 0 }} animate={inView ? { opacity: 1 } : {}} transition={{ delay: 0.6 }}
             className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-green-100 text-green-700 mb-4">
             <span className="w-1.5 h-1.5 rounded-full bg-green-500" /> Open Now

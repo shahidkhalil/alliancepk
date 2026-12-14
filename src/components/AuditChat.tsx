@@ -13,6 +13,8 @@ import {
   Bot,
 } from "lucide-react";
 import { useForm } from "@/context/FormContext";
+import { useMarket } from "@/context/MarketContext";
+import { getAuditCityPlaceholder, getAuditCitySuggestions } from "@/lib/servicePageContent";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { getDb } from "@/lib/firebase";
 import {
@@ -159,18 +161,6 @@ const SPECIALTY_OPTIONS = [
   { value: "clinic", label: "Other clinic" },
 ] as const;
 
-const CITY_SUGGESTIONS = [
-  "Houston",
-  "Dallas",
-  "Austin",
-  "San Antonio",
-  "Sugar Land",
-  "Katy",
-  "The Woodlands",
-  "Los Angeles",
-  "Miami",
-  "Chicago",
-];
 
 /** Basic client-side URL check before spending an audit credit. */
 function normalizeAuditUrl(raw: string): string | null {
@@ -346,6 +336,8 @@ function LocationPicker({
 }) {
   const [city, setCity] = useState("");
   const [specialty, setSpecialty] = useState("dentist");
+  const { market } = useMarket();
+  const citySuggestions = getAuditCitySuggestions(market);
   const canGo = city.trim().length >= 2 && !!specialty && !disabled;
   return (
     <div>
@@ -376,12 +368,12 @@ function LocationPicker({
       <input
         value={city}
         onChange={(e) => setCity(e.target.value)}
-        placeholder="e.g. Houston, Dallas, Austin"
+        placeholder={getAuditCityPlaceholder(market)}
         disabled={disabled}
         className="w-full px-3 py-2.5 rounded-lg border border-gray-200 text-sm text-[#00283C] outline-none focus:border-[#0077A8] mb-2"
       />
       <div className="flex flex-wrap gap-1 mb-3">
-        {CITY_SUGGESTIONS.map((c) => (
+        {citySuggestions.map((c) => (
           <button
             key={c}
             type="button"
