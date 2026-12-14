@@ -13,7 +13,8 @@ import {
   detectMarketFromIp,
   getMarketConfig,
   persistMarket,
-  readStoredMarket,
+  readManualMarket,
+  readQueryMarket,
   type MarketConfig,
   type MarketId,
 } from "@/lib/market";
@@ -30,6 +31,8 @@ const MarketContext = createContext<MarketContextValue | null>(null);
 /**
  * Always start as "us" so SSR HTML and the client's first paint match.
  * Stored / geo market is applied only after mount (avoids hydration mismatch).
+ *
+ * Priority: ?market= → manual US/PK toggle → IP/timezone geo → us
  */
 export function MarketProvider({ children }: { children: ReactNode }) {
   const [market, setMarketState] = useState<MarketId>("us");
@@ -40,11 +43,20 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
 
     async function resolve() {
-      const stored = readStoredMarket();
-      if (stored) {
+      const fromQuery = readQueryMarket();
+      if (fromQuery) {
         if (!cancelled) {
-          setMarketState(stored);
-          persistMarket(stored);
+          setMarketState(fromQuery);
+          persistMarket(fromQuery, { manual: true });
+          setReady(true);
+        }
+        return;
+      }
+
+      const manual = readManualMarket();
+      if (manual) {
+        if (!cancelled) {
+          setMarketState(manual);
           setReady(true);
         }
         return;
@@ -66,7 +78,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
   const setMarket = useCallback((next: MarketId) => {
     setMarketState(next);
-    persistMarket(next);
+    persistMarket(next, { manual: true });
     setReady(true);
     try {
       const url = new URL(window.location.href);

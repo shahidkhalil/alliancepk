@@ -2,6 +2,8 @@ export type MarketId = "us" | "pk";
 
 export const MARKET_COOKIE = "alliance_market";
 export const MARKET_STORAGE_KEY = "alliance_market";
+/** Set only when the visitor picks US/PK in the nav — auto geo must not override it. */
+export const MARKET_MANUAL_KEY = "alliance_market_manual";
 
 export type MarketConfig = {
   id: MarketId;
@@ -149,14 +151,33 @@ export function getWhatsAppHref(market: MarketId, text?: string): string {
   return `https://wa.me/${digits}${q}`;
 }
 
-export function readStoredMarket(): MarketId | null {
+export function readQueryMarket(): MarketId | null {
   if (typeof window === "undefined") return null;
   try {
-    const fromQuery = parseMarketParam(new URLSearchParams(window.location.search).get("market"));
-    if (fromQuery) return fromQuery;
+    return parseMarketParam(new URLSearchParams(window.location.search).get("market"));
   } catch {
-    /* ignore */
+    return null;
   }
+}
+
+/** Market the visitor explicitly chose in the US/PK switcher. */
+export function readManualMarket(): MarketId | null {
+  if (typeof window === "undefined") return null;
+  try {
+    if (window.localStorage.getItem(MARKET_MANUAL_KEY) !== "1") return null;
+    return parseMarketParam(window.localStorage.getItem(MARKET_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+/** @deprecated Prefer readQueryMarket / readManualMarket — kept for callers that only need any stored value. */
+export function readStoredMarket(): MarketId | null {
+  const fromQuery = readQueryMarket();
+  if (fromQuery) return fromQuery;
+  const manual = readManualMarket();
+  if (manual) return manual;
+  if (typeof window === "undefined") return null;
   try {
     const cookie = document.cookie
       .split(";")
@@ -176,10 +197,15 @@ export function readStoredMarket(): MarketId | null {
   }
 }
 
-export function persistMarket(market: MarketId) {
+export function persistMarket(market: MarketId, opts?: { manual?: boolean }) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(MARKET_STORAGE_KEY, market);
+    if (opts?.manual) {
+      window.localStorage.setItem(MARKET_MANUAL_KEY, "1");
+    } else {
+      window.localStorage.removeItem(MARKET_MANUAL_KEY);
+    }
   } catch {
     /* ignore */
   }
@@ -191,14 +217,41 @@ export function persistMarket(market: MarketId) {
   }
 }
 
+/** Pakistan timezone — works even when IP APIs are blocked by CSP or VPN. */
+export function detectMarketFromTimezone(): MarketId | null {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (tz === "Asia/Karachi") return "pk";
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+async function countryFromIpApi(url: string, signal?: AbortSignal): Promise<string | null> {
+  const res = await fetch(url, { signal });
+  if (!res.ok) return null;
+  const data = (await res.json()) as {
+    country_code?: string;
+    country_code2?: string;
+    country?: string;
+  };
+  return data.country_code || data.country_code2 || data.country || null;
+}
+
 /** IP geolocation — static export can't do edge geo, so we resolve in the browser. */
 export async function detectMarketFromIp(signal?: AbortSignal): Promise<MarketId> {
-  try {
-    const res = await fetch("https://ipapi.co/json/", { signal });
-    if (!res.ok) return "us";
-    const data = (await res.json()) as { country_code?: string };
-    return marketFromCountryCode(data.country_code);
-  } catch {
-    return "us";
+  const endpoints = [
+    "https://ipapi.co/json/",
+    "https://get.geojs.io/v1/ip/country.json",
+  ];
+  for (const url of endpoints) {
+    try {
+      const code = await countryFromIpApi(url, signal);
+      if (code) return marketFromCountryCode(code);
+    } catch {
+      /* try next */
+    }
   }
+  return detectMarketFromTimezone() ?? "us";
 }
