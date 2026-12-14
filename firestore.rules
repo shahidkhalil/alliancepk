@@ -70,7 +70,8 @@ service cloud.firestore {
           'source', 'website', 'auditScore', 'auditVerdict', 'topIssue',
           'completionStatus', 'status',
           'createdAt', 'updatedAt', 'step',
-          'growthReport', 'auditAnswers'
+          'growthReport', 'auditAnswers',
+          'market', 'hasWebsite', 'challenges', 'budget', 'city'
         ])
         && request.resource.data.source is string
         && request.resource.data.source.size() > 0
@@ -79,13 +80,18 @@ service cloud.firestore {
         && strMax('phone', 40)
         && strMax('email', 160)
         && strMax('clinicName', 160)
-        && strMax('clinicType', 80)
+        && strMax('clinicType', 200)
         && strMax('message', 2000)
         && strMax('website', 300)
         && strMax('auditVerdict', 200)
         && strMax('topIssue', 200)
         && strMax('completionStatus', 32)
         && strMax('status', 32)
+        && strMax('market', 8)
+        && strMax('hasWebsite', 8)
+        && strMax('challenges', 500)
+        && strMax('budget', 80)
+        && strMax('city', 120)
         && optNumber('auditScore')
         && optNumber('step')
         && hasTimestamp('createdAt')
@@ -113,7 +119,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'name', 'phone', 'email', 'clinicName', 'clinicType', 'message',
           'source', 'completionStatus', 'step', 'createdAt', 'updatedAt',
-          'alertSent', 'submittedAt'
+          'alertSent', 'submittedAt',
+          'market', 'hasWebsite', 'challenges', 'budget', 'city'
         ])
         && request.resource.data.source is string
         && request.resource.data.source.size() <= 64
@@ -121,9 +128,14 @@ service cloud.firestore {
         && strMax('phone', 40)
         && strMax('email', 160)
         && strMax('clinicName', 160)
-        && strMax('clinicType', 80)
+        && strMax('clinicType', 200)
         && strMax('message', 2000)
         && strMax('completionStatus', 32)
+        && strMax('market', 8)
+        && strMax('hasWebsite', 8)
+        && strMax('challenges', 500)
+        && strMax('budget', 80)
+        && strMax('city', 120)
         && optNumber('step')
         && hasTimestamp('updatedAt');
       allow read: if isAdmin();

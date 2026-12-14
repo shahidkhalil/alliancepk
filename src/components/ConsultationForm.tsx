@@ -14,6 +14,7 @@ import {
   ArrowRight,
   Stethoscope,
   Sparkles,
+  MapPin,
 } from "lucide-react";
 import {
   FormFields,
@@ -24,8 +25,9 @@ import {
 } from "@/lib/formTracking";
 import { trackEvent, trackFormSubmit } from "@/lib/analytics";
 import { useMarket } from "@/context/MarketContext";
+import { getWhatsAppHref } from "@/lib/market";
 
-const clinicTypes = [
+const usClinicTypes = [
   { label: "Dental Clinic", icon: Stethoscope },
   { label: "Aesthetic Clinic", icon: Sparkles },
   { label: "Cosmetic Surgery Clinic", icon: Sparkles },
@@ -34,7 +36,31 @@ const clinicTypes = [
   { label: "Other Healthcare Provider", icon: Building2 },
 ];
 
-const steps = ["Service", "Your Details", "Review & Confirm"];
+const pkClinicOptions = [
+  "Dental Clinic",
+  "Aesthetic / Skin Clinic",
+  "Hair Transplant Clinic",
+  "Medical Clinic",
+  "Other",
+];
+
+const pkChallengeOptions = [
+  "Getting more patient inquiries",
+  "Improving social media presence",
+  "Getting found on Google",
+  "Need a better website",
+  "Booking and patient management",
+];
+
+const pkBudgetOptions = [
+  "Under PKR 35,000",
+  "PKR 35,000 - 50,000",
+  "PKR 50,000 - 80,000",
+  "PKR 80,000 - 100,000",
+];
+
+const usSteps = ["Service", "Your Details", "Review & Confirm"];
+const pkSteps = ["Clinic", "Website", "Challenges", "Budget", "Contact"];
 
 interface Props {
   isOpen: boolean;
@@ -48,10 +74,34 @@ const emptyForm: FormFields = {
   clinicName: "",
   clinicType: "",
   message: "",
+  hasWebsite: "",
+  challenges: "",
+  budget: "",
+  city: "",
 };
+
+function parseList(value: string): string[] {
+  return value
+    .split("|")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function joinList(values: string[]): string {
+  return values.join("|");
+}
+
+function toggleInList(current: string, option: string): string {
+  const list = parseList(current);
+  return joinList(list.includes(option) ? list.filter((v) => v !== option) : [...list, option]);
+}
 
 export default function ConsultationForm({ isOpen, onClose }: Props) {
   const { market, config } = useMarket();
+  const isPk = market === "pk";
+  const steps = isPk ? pkSteps : usSteps;
+  const lastStep = steps.length - 1;
+
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormFields>(emptyForm);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -73,14 +123,14 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
       sessionIdRef.current = getFormSessionId();
       submittedRef.current = false;
       startedRef.current = false;
-      trackEvent("form_view", { form_id: "consultation_form" });
+      trackEvent("form_view", { form_id: "consultation_form", market });
     }
-  }, [isOpen]);
+  }, [isOpen, market]);
 
   const markStarted = () => {
     if (startedRef.current) return;
     startedRef.current = true;
-    trackEvent("form_start", { form_id: "consultation_form" });
+    trackEvent("form_start", { form_id: "consultation_form", market });
   };
 
   const persistDraft = useCallback(async () => {
@@ -110,9 +160,33 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
     scheduleDraftSave();
   };
 
-  const selectClinicType = (label: string) => {
+  const selectUsClinicType = (label: string) => {
     markStarted();
     setForm((p) => ({ ...p, clinicType: label }));
+    scheduleDraftSave();
+  };
+
+  const togglePkClinic = (label: string) => {
+    markStarted();
+    setForm((p) => ({ ...p, clinicType: toggleInList(p.clinicType, label) }));
+    scheduleDraftSave();
+  };
+
+  const toggleChallenge = (label: string) => {
+    markStarted();
+    setForm((p) => ({ ...p, challenges: toggleInList(p.challenges, label) }));
+    scheduleDraftSave();
+  };
+
+  const selectHasWebsite = (value: "yes" | "no") => {
+    markStarted();
+    setForm((p) => ({ ...p, hasWebsite: value }));
+    scheduleDraftSave();
+  };
+
+  const selectBudget = (value: string) => {
+    markStarted();
+    setForm((p) => ({ ...p, budget: value }));
     scheduleDraftSave();
   };
 
@@ -129,6 +203,7 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
       trackEvent("form_abandon", {
         form_id: "consultation_form",
         form_step: stepRef.current,
+        market,
       });
     }
     void persistDraft();
@@ -138,23 +213,62 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
 
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
   const phoneOk = form.phone.replace(/\D/g, "").length >= 7;
-  const canContinue =
-    step === 0
-      ? !!form.clinicType
-      : form.name.trim().length >= 2 && phoneOk && emailOk;
+  const selectedClinics = parseList(form.clinicType);
+  const selectedChallenges = parseList(form.challenges);
+
+  const canContinue = (() => {
+    if (!isPk) {
+      return step === 0
+        ? !!form.clinicType
+        : form.name.trim().length >= 2 && phoneOk && emailOk;
+    }
+    switch (step) {
+      case 0:
+        return selectedClinics.length > 0;
+      case 1:
+        return form.hasWebsite === "yes" || form.hasWebsite === "no";
+      case 2:
+        return selectedChallenges.length > 0;
+      case 3:
+        return !!form.budget;
+      case 4:
+        return form.name.trim().length >= 2 && phoneOk && form.city.trim().length >= 2;
+      default:
+        return false;
+    }
+  })();
 
   const handleSubmit = async () => {
-    if (!form.name.trim() || !phoneOk || !emailOk) {
+    if (isPk) {
+      if (form.name.trim().length < 2 || !phoneOk || form.city.trim().length < 2) {
+        setErrorMsg("Please enter your name, phone number, and city.");
+        return;
+      }
+    } else if (!form.name.trim() || !phoneOk || !emailOk) {
       setErrorMsg("Please enter your name, phone number, and a valid email address.");
       return;
     }
+
     setStatus("loading");
     setErrorMsg("");
     submittedRef.current = true;
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
 
+    const messageParts = [
+      form.message.trim(),
+      form.hasWebsite ? `Has website: ${form.hasWebsite}` : "",
+      form.challenges ? `Challenges: ${selectedChallenges.join(", ")}` : "",
+      form.budget ? `Budget: ${form.budget}` : "",
+      form.city ? `City: ${form.city}` : "",
+    ].filter(Boolean);
+
+    const payload: FormFields = {
+      ...form,
+      message: messageParts.join("\n"),
+    };
+
     try {
-      await submitCompleteLead(form, sessionIdRef.current, "consultation_form", market);
+      await submitCompleteLead(payload, sessionIdRef.current, "consultation_form", market);
       setStatus("success");
       trackFormSubmit("consultation_form", {
         service: form.clinicType,
@@ -165,6 +279,7 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
         form_id: "consultation_form",
         clinic_type: form.clinicType,
         market,
+        budget: form.budget || undefined,
       });
       trackEvent("generate_lead", {
         lead_source: "consultation_form",
@@ -179,6 +294,21 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
       setStatus("error");
     }
   };
+
+  const optionBtn = (selected: boolean) => ({
+    background: selected ? "rgba(0,102,255,0.15)" : "rgba(255,255,255,0.05)",
+    border: selected ? "1px solid #0066FF" : "1px solid rgba(255,255,255,0.08)",
+  });
+
+  const fieldStyle = {
+    background: "rgba(255,255,255,0.05)",
+    border: "1px solid rgba(255,255,255,0.08)",
+  };
+
+  const whatsappHref = getWhatsAppHref(
+    "pk",
+    "Hi Alliance Tech — I just submitted the consultation form and want to chat."
+  );
 
   return (
     <AnimatePresence>
@@ -200,22 +330,27 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
             className="fixed inset-0 z-[80] flex items-center justify-center p-4 pointer-events-none"
           >
             <div
-              className="relative w-full max-w-lg pointer-events-auto rounded-3xl overflow-hidden shadow-2xl"
+              className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto pointer-events-auto rounded-3xl shadow-2xl"
               style={{ background: "#0A1628", border: "1px solid rgba(255,255,255,0.1)" }}
             >
               <div
-                className="h-1"
+                className="h-1 sticky top-0 z-10"
                 style={{ background: "linear-gradient(90deg, #0066FF, #00D4FF, #7B61FF)" }}
               />
 
               <div className="flex items-start justify-between px-6 pt-6 pb-4">
                 <div>
-                  <h2 className="text-xl font-bold text-white">Get Your Free Clinic Audit</h2>
+                  <h2 className="text-xl font-bold text-white">
+                    {isPk ? "Grow Your Clinic" : "Get Your Free Clinic Audit"}
+                  </h2>
                   <p className="text-sm text-white/60 mt-1">
-                    Takes 60 seconds — we&apos;ll get back to you within 2 hours
+                    {isPk
+                      ? "A few quick questions — then we’ll reach out"
+                      : "Takes 60 seconds — we’ll get back to you within 2 hours"}
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={handleClose}
                   className="w-8 h-8 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-all"
                 >
@@ -224,12 +359,12 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
               </div>
 
               {status !== "success" && (
-                <div className="flex items-center gap-2 px-6 pb-5">
+                <div className="flex items-center gap-1.5 px-6 pb-5">
                   {steps.map((label, i) => (
-                    <div key={label} className="flex items-center flex-1 last:flex-none">
-                      <div className="flex items-center gap-2">
+                    <div key={label} className="flex items-center flex-1 last:flex-none min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <div
-                          className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-colors"
+                          className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-colors shrink-0"
                           style={{
                             background: i <= step ? "linear-gradient(135deg, #0066FF, #00D4FF)" : "rgba(255,255,255,0.08)",
                             color: i <= step ? "white" : "rgba(255,255,255,0.4)",
@@ -237,16 +372,18 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                         >
                           {i < step ? "✓" : i + 1}
                         </div>
-                        <span
-                          className="text-xs font-medium hidden sm:inline"
-                          style={{ color: i <= step ? "white" : "rgba(255,255,255,0.35)" }}
-                        >
-                          {label}
-                        </span>
+                        {!isPk && (
+                          <span
+                            className="text-xs font-medium hidden sm:inline truncate"
+                            style={{ color: i <= step ? "white" : "rgba(255,255,255,0.35)" }}
+                          >
+                            {label}
+                          </span>
+                        )}
                       </div>
                       {i < steps.length - 1 && (
                         <div
-                          className="h-px flex-1 mx-2"
+                          className="h-px flex-1 mx-1.5 min-w-[6px]"
                           style={{ background: i < step ? "#00D4FF" : "rgba(255,255,255,0.08)" }}
                         />
                       )}
@@ -264,40 +401,67 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                   <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4">
                     <CheckCircle2 className="w-8 h-8 text-green-400" />
                   </div>
-                  <h3 className="text-lg font-bold text-white mb-2">Request Received!</h3>
+                  <h3 className="text-lg font-bold text-white mb-2">
+                    {isPk ? "Thanks, you're all set." : "Request Received!"}
+                  </h3>
                   <p className="text-white/60 text-sm mb-6">
-                    Thanks — our team has your details and will reply within 2 hours. Check your phone or email.
+                    {isPk
+                      ? "You can chat with us on WhatsApp or close this form."
+                      : "Thanks — our team has your details and will reply within 2 hours. Check your phone or email."}
                   </p>
-                  <button
-                    onClick={handleClose}
-                    className="px-6 py-3 rounded-full text-sm font-semibold text-white w-full"
-                    style={{ background: "linear-gradient(135deg, #0066FF, #00D4FF)" }}
-                  >
-                    Close
-                  </button>
+                  {isPk && whatsappHref ? (
+                    <div className="space-y-3">
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-analytics-label="whatsapp_after_form"
+                        data-analytics-location="consultation_form_success"
+                        className="flex items-center justify-center gap-2 px-6 py-3.5 rounded-full text-sm font-bold text-white w-full"
+                        style={{ background: "linear-gradient(135deg, #25D366, #128C7E)" }}
+                      >
+                        Chat on WhatsApp
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleClose}
+                        className="px-6 py-3 rounded-full text-sm font-semibold text-white/70 hover:text-white w-full"
+                        style={{ background: "rgba(255,255,255,0.06)" }}
+                      >
+                        Close
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleClose}
+                      className="px-6 py-3 rounded-full text-sm font-semibold text-white w-full"
+                      style={{ background: "linear-gradient(135deg, #0066FF, #00D4FF)" }}
+                    >
+                      Close
+                    </button>
+                  )}
                 </motion.div>
               ) : (
                 <div className="px-6 pb-6">
                   <AnimatePresence mode="wait">
-                    {step === 0 && (
+                    {/* ─── US steps ─── */}
+                    {!isPk && step === 0 && (
                       <motion.div
-                        key="step0"
+                        key="us-step0"
                         initial={{ opacity: 0, x: 16 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: -16 }}
                         transition={{ duration: 0.2 }}
                         className="grid grid-cols-2 gap-3"
                       >
-                        {clinicTypes.map(({ label, icon: Icon }) => (
+                        {usClinicTypes.map(({ label, icon: Icon }) => (
                           <button
                             key={label}
                             type="button"
-                            onClick={() => selectClinicType(label)}
+                            onClick={() => selectUsClinicType(label)}
                             className="flex flex-col items-start gap-2 p-4 rounded-xl text-left transition-all"
-                            style={{
-                              background: form.clinicType === label ? "rgba(0,102,255,0.15)" : "rgba(255,255,255,0.05)",
-                              border: form.clinicType === label ? "1px solid #0066FF" : "1px solid rgba(255,255,255,0.08)",
-                            }}
+                            style={optionBtn(form.clinicType === label)}
                           >
                             <Icon
                               className="w-5 h-5"
@@ -314,9 +478,9 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                       </motion.div>
                     )}
 
-                    {step === 1 && (
+                    {!isPk && step === 1 && (
                       <motion.div
-                        key="step1"
+                        key="us-step1"
                         initial={{ opacity: 0, x: 16 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: -16 }}
@@ -331,8 +495,8 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                             onChange={handleChange}
                             required
                             placeholder="Your name"
-                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none focus:border-brand-blue transition-colors"
-                            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
+                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none"
+                            style={fieldStyle}
                           />
                         </div>
                         <div className="relative">
@@ -343,8 +507,8 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                             onChange={handleChange}
                             required
                             placeholder="Phone number"
-                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none focus:border-brand-blue transition-colors"
-                            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
+                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none"
+                            style={fieldStyle}
                           />
                         </div>
                         <div className="relative">
@@ -356,8 +520,8 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                             onChange={handleChange}
                             required
                             placeholder="Email address"
-                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none focus:border-brand-blue transition-colors"
-                            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
+                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none"
+                            style={fieldStyle}
                           />
                         </div>
                         <div className="relative">
@@ -367,8 +531,8 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                             value={form.clinicName}
                             onChange={handleChange}
                             placeholder="Clinic / business name (optional)"
-                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none focus:border-brand-blue transition-colors"
-                            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
+                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none"
+                            style={fieldStyle}
                           />
                         </div>
                         <div className="relative">
@@ -380,15 +544,15 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                             rows={2}
                             placeholder="What's your biggest challenge? (optional)"
                             className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none resize-none"
-                            style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
+                            style={fieldStyle}
                           />
                         </div>
                       </motion.div>
                     )}
 
-                    {step === 2 && (
+                    {!isPk && step === 2 && (
                       <motion.div
-                        key="step2"
+                        key="us-step2"
                         initial={{ opacity: 0, x: 16 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: -16 }}
@@ -416,6 +580,201 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                         </p>
                       </motion.div>
                     )}
+
+                    {/* ─── PK steps ─── */}
+                    {isPk && step === 0 && (
+                      <motion.div
+                        key="pk-step0"
+                        initial={{ opacity: 0, x: 16 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -16 }}
+                        transition={{ duration: 0.2 }}
+                        className="space-y-3"
+                      >
+                        <div>
+                          <p className="text-base font-bold text-white mb-1">What type of clinic do you operate?</p>
+                          <p className="text-xs text-white/50 mb-3">Select all that apply.</p>
+                        </div>
+                        {pkClinicOptions.map((label) => {
+                          const selected = selectedClinics.includes(label);
+                          return (
+                            <button
+                              key={label}
+                              type="button"
+                              onClick={() => togglePkClinic(label)}
+                              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all"
+                              style={optionBtn(selected)}
+                            >
+                              <span
+                                className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 ${
+                                  selected ? "border-[#00D4FF] bg-[#00D4FF]/20" : "border-white/30"
+                                }`}
+                              >
+                                {selected && <span className="w-2.5 h-2.5 rounded-sm bg-[#00D4FF]" />}
+                              </span>
+                              <span className="text-sm font-semibold text-white/90">{label}</span>
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+
+                    {isPk && step === 1 && (
+                      <motion.div
+                        key="pk-step1"
+                        initial={{ opacity: 0, x: 16 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -16 }}
+                        transition={{ duration: 0.2 }}
+                        className="space-y-3"
+                      >
+                        <p className="text-base font-bold text-white mb-3">Do you currently have a website?</p>
+                        {(["yes", "no"] as const).map((value) => {
+                          const selected = form.hasWebsite === value;
+                          return (
+                            <button
+                              key={value}
+                              type="button"
+                              onClick={() => selectHasWebsite(value)}
+                              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all"
+                              style={optionBtn(selected)}
+                            >
+                              <span
+                                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                                  selected ? "border-[#00D4FF]" : "border-white/30"
+                                }`}
+                              >
+                                {selected && <span className="w-2.5 h-2.5 rounded-full bg-[#00D4FF]" />}
+                              </span>
+                              <span className="text-sm font-semibold text-white/90 capitalize">{value}</span>
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+
+                    {isPk && step === 2 && (
+                      <motion.div
+                        key="pk-step2"
+                        initial={{ opacity: 0, x: 16 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -16 }}
+                        transition={{ duration: 0.2 }}
+                        className="space-y-3"
+                      >
+                        <div>
+                          <p className="text-base font-bold text-white mb-1">What is your biggest challenge right now?</p>
+                          <p className="text-xs text-white/50 mb-3">Select all that apply.</p>
+                        </div>
+                        {pkChallengeOptions.map((label) => {
+                          const selected = selectedChallenges.includes(label);
+                          return (
+                            <button
+                              key={label}
+                              type="button"
+                              onClick={() => toggleChallenge(label)}
+                              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all"
+                              style={optionBtn(selected)}
+                            >
+                              <span
+                                className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 ${
+                                  selected ? "border-[#00D4FF] bg-[#00D4FF]/20" : "border-white/30"
+                                }`}
+                              >
+                                {selected && <span className="w-2.5 h-2.5 rounded-sm bg-[#00D4FF]" />}
+                              </span>
+                              <span className="text-sm font-semibold text-white/90">{label}</span>
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+
+                    {isPk && step === 3 && (
+                      <motion.div
+                        key="pk-step3"
+                        initial={{ opacity: 0, x: 16 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -16 }}
+                        transition={{ duration: 0.2 }}
+                        className="space-y-3"
+                      >
+                        <p className="text-base font-bold text-white mb-3">
+                          What is Your Estimated Monthly Budget for growing your clinic online?
+                        </p>
+                        {pkBudgetOptions.map((label) => {
+                          const selected = form.budget === label;
+                          return (
+                            <button
+                              key={label}
+                              type="button"
+                              onClick={() => selectBudget(label)}
+                              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all"
+                              style={optionBtn(selected)}
+                            >
+                              <span
+                                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                                  selected ? "border-[#00D4FF]" : "border-white/30"
+                                }`}
+                              >
+                                {selected && <span className="w-2.5 h-2.5 rounded-full bg-[#00D4FF]" />}
+                              </span>
+                              <span className="text-sm font-semibold text-white/90">{label}</span>
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+
+                    {isPk && step === 4 && (
+                      <motion.div
+                        key="pk-step4"
+                        initial={{ opacity: 0, x: 16 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -16 }}
+                        transition={{ duration: 0.2 }}
+                        className="space-y-3"
+                      >
+                        <p className="text-base font-bold text-white mb-1">Your contact details</p>
+                        <p className="text-xs text-white/50 mb-2">We’ll use these to follow up — no email needed.</p>
+                        <div className="relative">
+                          <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
+                          <input
+                            name="name"
+                            value={form.name}
+                            onChange={handleChange}
+                            required
+                            placeholder="Name"
+                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none"
+                            style={fieldStyle}
+                          />
+                        </div>
+                        <div className="relative">
+                          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
+                          <input
+                            name="phone"
+                            value={form.phone}
+                            onChange={handleChange}
+                            required
+                            placeholder="Phone number"
+                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none"
+                            style={fieldStyle}
+                          />
+                        </div>
+                        <div className="relative">
+                          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
+                          <input
+                            name="city"
+                            value={form.city}
+                            onChange={handleChange}
+                            required
+                            placeholder="City"
+                            className="w-full pl-9 pr-3 py-3 rounded-xl text-sm text-white placeholder-white/30 outline-none"
+                            style={fieldStyle}
+                          />
+                        </div>
+                      </motion.div>
+                    )}
                   </AnimatePresence>
 
                   {status === "error" && (
@@ -434,7 +793,7 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                         Back
                       </button>
                     )}
-                    {step < 2 ? (
+                    {step < lastStep ? (
                       <button
                         type="button"
                         disabled={!canContinue}
@@ -451,7 +810,7 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                     ) : (
                       <button
                         type="button"
-                        disabled={status === "loading"}
+                        disabled={status === "loading" || !canContinue}
                         onClick={handleSubmit}
                         className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-full text-sm font-bold text-white transition-all duration-300 hover:scale-[1.02] disabled:opacity-70 disabled:cursor-not-allowed"
                         style={{ background: "linear-gradient(135deg, #0066FF, #00D4FF)" }}
@@ -461,6 +820,8 @@ export default function ConsultationForm({ isOpen, onClose }: Props) {
                             <Loader2 className="w-4 h-4 animate-spin" />
                             Submitting...
                           </>
+                        ) : isPk ? (
+                          "Submit"
                         ) : (
                           "Confirm & Submit →"
                         )}

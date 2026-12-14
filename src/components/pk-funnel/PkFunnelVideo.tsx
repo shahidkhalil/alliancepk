@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 import { trackEvent, trackVideoPlay } from "@/lib/analytics";
 
 const VIDEO_URL =
@@ -10,23 +10,38 @@ const VIDEO_URL =
 const POSTER_URL =
   "https://res.cloudinary.com/jzmvisx4/video/upload/so_0,w_720,q_auto,f_jpg/v1797256766/AllianceTech_DentalTribe_Reel_FINAL_arlfhl.jpg";
 
-/** Compact vertical reel for the PK funnel hero */
+/** Small vertical reel — autoplays with sound when the browser allows */
 export default function PkFunnelVideo() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const startedRef = useRef(false);
   const milestonesRef = useRef(new Set<number>());
-  const [activated, setActivated] = useState(false);
-  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
 
-  const handlePlay = () => {
-    setActivated(true);
-    requestAnimationFrame(() => {
-      void videoRef.current?.play();
-    });
-  };
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const tryPlay = async () => {
+      video.muted = false;
+      setMuted(false);
+      try {
+        await video.play();
+      } catch {
+        // Browsers often block unmuted autoplay — fall back to muted, then keep unmute control.
+        video.muted = true;
+        setMuted(true);
+        try {
+          await video.play();
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+
+    void tryPlay();
+  }, []);
 
   const onVideoPlay = () => {
-    setPlaying(true);
     if (!startedRef.current) {
       startedRef.current = true;
       trackVideoPlay("pk_funnel_dental_tribe_reel");
@@ -47,53 +62,41 @@ export default function PkFunnelVideo() {
     });
   };
 
+  const toggleMute = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const next = !muted;
+    video.muted = next;
+    setMuted(next);
+    if (!next) void video.play();
+  };
+
   return (
-    <div className="relative max-w-[280px] sm:max-w-[320px] mx-auto">
-      <div className="relative rounded-2xl overflow-hidden bg-black shadow-xl aspect-[9/16] max-h-[420px] sm:max-h-[460px]">
-        {!activated ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={POSTER_URL}
-              alt=""
-              width={720}
-              height={1280}
-              className="absolute inset-0 w-full h-full object-cover"
-              loading="eager"
-              decoding="async"
-            />
-            <div className="absolute inset-0 bg-black/30" />
-            <button
-              type="button"
-              onClick={handlePlay}
-              aria-label="Play clinic growth video"
-              data-analytics-label="play_video"
-              data-analytics-location="pk_funnel_hero"
-              className="absolute inset-0 flex items-center justify-center group"
-            >
-              <span className="relative flex items-center justify-center w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-white/95 shadow-2xl group-hover:scale-110 transition-transform duration-300">
-                <Play className="w-7 h-7 text-[#00283C] ml-0.5" fill="#00283C" />
-              </span>
-            </button>
-          </>
-        ) : (
-          <video
-            ref={videoRef}
-            src={VIDEO_URL}
-            controls={playing}
-            playsInline
-            autoPlay
-            preload="none"
-            onPlay={onVideoPlay}
-            onPause={() => setPlaying(false)}
-            onTimeUpdate={onTimeUpdate}
-            onEnded={() =>
-              trackEvent("video_complete", { video_title: "pk_funnel_dental_tribe_reel" })
-            }
-            className="absolute inset-0 h-full w-full object-cover"
-            poster={POSTER_URL}
-          />
-        )}
+    <div className="relative w-full max-w-[320px] sm:max-w-[360px] lg:max-w-[380px] mx-auto">
+      <div className="relative rounded-2xl overflow-hidden bg-black shadow-xl aspect-[9/16] max-h-[520px] lg:max-h-[580px]">
+        <video
+          ref={videoRef}
+          src={VIDEO_URL}
+          poster={POSTER_URL}
+          playsInline
+          autoPlay
+          loop
+          preload="auto"
+          onPlay={onVideoPlay}
+          onTimeUpdate={onTimeUpdate}
+          onEnded={() =>
+            trackEvent("video_complete", { video_title: "pk_funnel_dental_tribe_reel" })
+          }
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <button
+          type="button"
+          onClick={toggleMute}
+          aria-label={muted ? "Unmute video" : "Mute video"}
+          className="absolute bottom-3 right-3 z-10 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center backdrop-blur-sm hover:bg-black/70 transition-colors"
+        >
+          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+        </button>
       </div>
     </div>
   );

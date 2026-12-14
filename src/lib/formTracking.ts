@@ -14,6 +14,11 @@ export interface FormFields {
   clinicName: string;
   clinicType: string;
   message: string;
+  /** PK Meta-style qualifying fields */
+  hasWebsite: "" | "yes" | "no";
+  challenges: string;
+  budget: string;
+  city: string;
 }
 
 const SESSION_KEY = "alliance_form_session";
@@ -45,8 +50,27 @@ export function hasMeaningfulData(form: FormFields): boolean {
       form.phone.trim() ||
       form.email.trim() ||
       form.clinicName.trim() ||
-      form.message.trim()
+      form.message.trim() ||
+      form.hasWebsite ||
+      form.challenges.trim() ||
+      form.budget.trim() ||
+      form.city.trim()
   );
+}
+
+function leadPayload(form: FormFields) {
+  return {
+    name: form.name.trim().slice(0, 120),
+    phone: form.phone.trim().slice(0, 40),
+    email: form.email.trim().slice(0, 160),
+    clinicName: form.clinicName.trim().slice(0, 160),
+    clinicType: form.clinicType.trim().slice(0, 200),
+    message: form.message.trim().slice(0, 2000),
+    hasWebsite: form.hasWebsite || "",
+    challenges: form.challenges.trim().slice(0, 500),
+    budget: form.budget.trim().slice(0, 80),
+    city: form.city.trim().slice(0, 120),
+  };
 }
 
 /** Save or update an abandoned/in-progress form draft (no read required). */
@@ -62,12 +86,7 @@ export async function saveFormDraft(
   await setDoc(
     ref,
     {
-      name: form.name.trim().slice(0, 120),
-      phone: form.phone.trim().slice(0, 40),
-      email: form.email.trim().slice(0, 160),
-      clinicName: form.clinicName.trim().slice(0, 160),
-      clinicType: form.clinicType.trim().slice(0, 80),
-      message: form.message.trim().slice(0, 2000),
+      ...leadPayload(form),
       step,
       market,
       source: "consultation_form",
@@ -88,12 +107,7 @@ export async function submitCompleteLead(
   market: string = "us"
 ) {
   await addDoc(collection(getDb(), "leads"), {
-    name: form.name.trim().slice(0, 120),
-    phone: form.phone.trim().slice(0, 40),
-    email: form.email.trim().slice(0, 160),
-    clinicName: form.clinicName.trim().slice(0, 160),
-    clinicType: form.clinicType.trim().slice(0, 80),
-    message: form.message.trim().slice(0, 2000),
+    ...leadPayload(form),
     source,
     market,
     completionStatus: "complete",
