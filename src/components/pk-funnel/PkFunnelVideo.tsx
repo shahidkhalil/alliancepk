@@ -49,62 +49,51 @@ export default function PkFunnelVideo() {
 
   return (
     <div className="relative max-w-[280px] sm:max-w-[320px] mx-auto">
-      <div
-        className="absolute -inset-8 rounded-full pointer-events-none opacity-[0.14]"
-        style={{ background: "radial-gradient(circle, #00B4D8, transparent 70%)", filter: "blur(50px)" }}
-        aria-hidden
-      />
-
-      <div
-        className="relative rounded-[24px] p-[3px]"
-        style={{ background: "linear-gradient(135deg, #00283C, #0077A8, #00B4D8)" }}
-      >
-        <div className="relative rounded-[21px] overflow-hidden bg-black shadow-2xl aspect-[9/16] max-h-[420px] sm:max-h-[460px] flex items-center justify-center">
-          {!activated ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={POSTER_URL}
-                alt=""
-                width={720}
-                height={1280}
-                className="absolute inset-0 w-full h-full object-cover"
-                loading="eager"
-                decoding="async"
-              />
-              <div className="absolute inset-0 bg-black/30" />
-              <button
-                type="button"
-                onClick={handlePlay}
-                aria-label="Play clinic growth video"
-                data-analytics-label="play_video"
-                data-analytics-location="pk_funnel_hero"
-                className="absolute inset-0 flex items-center justify-center group"
-              >
-                <span className="relative flex items-center justify-center w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-white/95 shadow-2xl group-hover:scale-110 transition-transform duration-300">
-                  <Play className="w-7 h-7 text-[#00283C] ml-0.5" fill="#00283C" />
-                </span>
-              </button>
-            </>
-          ) : (
-            <video
-              ref={videoRef}
-              src={VIDEO_URL}
-              controls={playing}
-              playsInline
-              autoPlay
-              preload="none"
-              onPlay={onVideoPlay}
-              onPause={() => setPlaying(false)}
-              onTimeUpdate={onTimeUpdate}
-              onEnded={() =>
-                trackEvent("video_complete", { video_title: "pk_funnel_dental_tribe_reel" })
-              }
-              className="relative h-full w-auto max-w-full block"
-              poster={POSTER_URL}
+      <div className="relative rounded-2xl overflow-hidden bg-black shadow-xl aspect-[9/16] max-h-[420px] sm:max-h-[460px]">
+        {!activated ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={POSTER_URL}
+              alt=""
+              width={720}
+              height={1280}
+              className="absolute inset-0 w-full h-full object-cover"
+              loading="eager"
+              decoding="async"
             />
-          )}
-        </div>
+            <div className="absolute inset-0 bg-black/30" />
+            <button
+              type="button"
+              onClick={handlePlay}
+              aria-label="Play clinic growth video"
+              data-analytics-label="play_video"
+              data-analytics-location="pk_funnel_hero"
+              className="absolute inset-0 flex items-center justify-center group"
+            >
+              <span className="relative flex items-center justify-center w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-white/95 shadow-2xl group-hover:scale-110 transition-transform duration-300">
+                <Play className="w-7 h-7 text-[#00283C] ml-0.5" fill="#00283C" />
+              </span>
+            </button>
+          </>
+        ) : (
+          <video
+            ref={videoRef}
+            src={VIDEO_URL}
+            controls={playing}
+            playsInline
+            autoPlay
+            preload="none"
+            onPlay={onVideoPlay}
+            onPause={() => setPlaying(false)}
+            onTimeUpdate={onTimeUpdate}
+            onEnded={() =>
+              trackEvent("video_complete", { video_title: "pk_funnel_dental_tribe_reel" })
+            }
+            className="absolute inset-0 h-full w-full object-cover"
+            poster={POSTER_URL}
+          />
+        )}
       </div>
     </div>
   );
